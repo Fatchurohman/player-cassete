@@ -1,4 +1,4 @@
-const CACHE_NAME = 'vintage-tape-v2';
+const CACHE_NAME = 'vintage-tape-v3';
 const ASSETS = [
     './',
     './index.html',
@@ -6,7 +6,6 @@ const ASSETS = [
     './kaset.png'
 ];
 
-// Simpan file inti ke cache saat instalasi
 self.addEventListener('install', (e) => {
     self.skipWaiting();
     e.waitUntil(
@@ -14,23 +13,26 @@ self.addEventListener('install', (e) => {
     );
 });
 
-// Hapus cache versi lama secara otomatis
 self.addEventListener('activate', (e) => {
     e.waitUntil(
         caches.keys().then((keys) =>
             Promise.all(
                 keys.filter((key) => key !== CACHE_NAME).map((key) => caches.delete(key))
             )
-        )
+        ).then(() => self.clients.claim())
     );
 });
 
-// Ambil dari cache untuk file lokal, dan langsung dari internet untuk API GitHub & lagu
+// Network-First: selalu cek versi terbaru di internet dulu
 self.addEventListener('fetch', (e) => {
-    if (!e.request.url.startsWith(self.location.origin)) {
-        return;
-    }
+    if (!e.request.url.startsWith(self.location.origin)) return;
     e.respondWith(
-        caches.match(e.request).then((res) => res || fetch(e.request))
+        fetch(e.request)
+            .then((res) => {
+                const clone = res.clone();
+                caches.open(CACHE_NAME).then((cache) => cache.put(e.request, clone));
+                return res;
+            })
+            .catch(() => caches.match(e.request))
     );
 });
