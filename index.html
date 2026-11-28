@@ -4,10 +4,370 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>60s Vintage Tape - fatur62</title>
-    <link rel="stylesheet" href="style.css">
-    <!-- PWA Manifest untuk Aktifkan Tombol Instal di Chrome -->
-<link rel="manifest" href="manifest.json">
-<meta name="theme-color" content="#7a4623">
+    <!-- PWA Manifest -->
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#7a4623">
+
+    <style>
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-user-select: none;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            background: #0d0906;
+            font-family: Arial, Helvetica, sans-serif;
+            color: #332d29;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 10px;
+        }
+
+        /* Bodi Kayu Mahoni Klasik */
+        .vintage-player {
+            width: 100%;
+            max-width: 420px;
+            background: radial-gradient(circle at center, #7a4623 0%, #40210c 70%, #210e03 100%);
+            border: 8px solid #140802;
+            border-radius: 14px;
+            box-shadow: 0 15px 35px rgba(0,0,0,0.95);
+            padding: 14px;
+            position: relative;
+        }
+
+        /* Top Bar */
+        .top-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 11px;
+            color: #ffd89b;
+            margin-bottom: 12px;
+            border-bottom: 1px dashed rgba(255, 216, 155, 0.3);
+            padding-bottom: 6px;
+            font-weight: bold;
+            font-family: 'Courier New', monospace;
+        }
+
+        .brand-tag { color: #f1c40f; }
+        .dev-tag {
+            background: #b8860b;
+            color: #fff;
+            padding: 2px 8px;
+            border-radius: 10px;
+            font-size: 10px;
+        }
+        .dev-tag i { color: #fff; font-style: normal; }
+
+        /* Radio Dial Display */
+        .radio-display {
+            background: #120a02;
+            border: 3px solid #54371b;
+            border-radius: 6px;
+            height: 55px;
+            position: relative;
+            overflow: hidden;
+            margin-bottom: 12px;
+            box-shadow: inset 0 0 10px #000;
+            cursor: pointer;
+        }
+
+        .radio-light {
+            position: absolute;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: radial-gradient(circle, rgba(255, 160, 50, 0.3) 0%, rgba(10, 5, 0, 0.85) 85%);
+            pointer-events: none;
+            transition: opacity 0.1s ease;
+        }
+
+        .dial-scale {
+            color: #ffb84d;
+            font-size: 10px;
+            padding: 6px 10px;
+            font-family: 'Courier New', monospace;
+        }
+
+        .dial-scale .khz { color: #d99b00; margin-top: 3px; }
+
+        .dial-needle {
+            position: absolute;
+            top: 0; bottom: 0; left: 0%;
+            width: 3px;
+            background: #ff3300;
+            box-shadow: 0 0 6px #ff3300;
+            transition: left 0.2s linear;
+            z-index: 2;
+        }
+
+        /* Middle Layout */
+        .middle-section {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 12px;
+        }
+
+        /* S-Meter */
+        .vu-meter {
+            width: 65px;
+            height: 135px;
+            background: #fcf8ec;
+            border: 3px solid #4a2e16;
+            border-radius: 6px;
+            padding: 6px 4px;
+            text-align: center;
+            box-shadow: inset 0 0 6px rgba(0,0,0,0.3);
+            overflow: hidden;
+        }
+
+        .vu-label { font-size: 8px; font-weight: bold; color: #4a2e16; font-family: monospace; }
+        .vu-dial { height: 105px; position: relative; border-bottom: 2px solid #aaa; }
+
+        .vu-needle {
+            position: absolute;
+            bottom: 0;
+            left: 50%;
+            margin-left: -1px;
+            width: 2px;
+            height: 65px;
+            background: #d32f2f;
+            transform-origin: bottom center;
+            transform: rotate(-30deg);
+            transition: transform 0.05s ease-out;
+        }
+
+        /* === MEMANGGIL GAMBAR kaset.png TRANSPARAN === */
+        .cassette-deck {
+            flex: 1;
+            min-width: 0;
+            height: 135px;
+            background: radial-gradient(circle, #332417 0%, #170f09 100%);
+            border: 4px solid #4a2e16;
+            border-radius: 8px;
+            padding: 4px;
+            box-shadow: inset 0 0 12px #000;
+        }
+
+        .real-cassette-frame {
+            width: 100%;
+            height: 100%;
+            background-image: url('kaset.png');
+            background-size: contain;
+            background-repeat: no-repeat;
+            background-position: center;
+            position: relative;
+            cursor: grab;
+            touch-action: none;
+        }
+
+        /* Teks Running Text Pas di Stiker Putih */
+        .label-overlay {
+            position: absolute;
+            top: 15%;
+            left: 12.5%;
+            width: 75%;
+            height: 16%;
+            display: flex;
+            align-items: center;
+            overflow: hidden;
+            z-index: 5;
+        }
+
+        .ticker-wrapper {
+            width: 100%;
+            overflow: hidden;
+            white-space: nowrap;
+        }
+
+        .clean-running-title {
+            display: inline-block;
+            font-size: 13px;
+            font-weight: 900;
+            color: #111111;
+            font-family: Arial, sans-serif;
+            padding-left: 100%;
+            animation: marquee 12s linear infinite;
+        }
+
+        @keyframes marquee {
+            0% { transform: translate(0, 0); }
+            100% { transform: translate(-100%, 0); }
+        }
+
+        /* Gerigi Putar Tengah di Lubang Kaset Transparan */
+        .hub-overlay {
+            position: absolute;
+            width: 28px;
+            height: 28px;
+            top: 48%;
+            margin-top: -14px;
+            z-index: 2;
+            border-radius: 50%;
+            background: #e0e0e0;
+            border: 2px solid #888;
+        }
+
+        .left-hub-pos { left: 34.5%; margin-left: -14px; }
+        .right-hub-pos { left: 65.5%; margin-left: -14px; }
+
+        .spoke {
+            position: absolute;
+            top: 50%; left: 50%;
+            width: 22px; height: 3px;
+            background: #222;
+            margin-top: -1.5px; margin-left: -11px;
+        }
+        .spoke.s1 { transform: rotate(0deg); }
+        .spoke.s2 { transform: rotate(60deg); }
+        .spoke.s3 { transform: rotate(120deg); }
+
+        .spinning { animation: spinHub 2.5s linear infinite; }
+        @keyframes spinHub { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+
+        /* Panel Booster */
+        .booster-panel {
+            background: #211208;
+            border: 2px solid #4a2e16;
+            border-radius: 6px;
+            padding: 6px;
+            margin-bottom: 10px;
+        }
+
+        .booster-title {
+            font-size: 9px;
+            font-weight: bold;
+            text-align: center;
+            color: #ffd89b;
+            margin-bottom: 4px;
+            font-family: monospace;
+        }
+
+        .booster-controls { display: flex; justify-content: space-around; }
+        .booster-item { display: flex; flex-direction: column; align-items: center; gap: 2px; }
+        .booster-item label { font-size: 8px; font-weight: bold; color: #b8860b; font-family: monospace; cursor: pointer; }
+
+        .toggle-btn {
+            background: #120904;
+            border: 1px solid #b8860b;
+            color: #888;
+            font-size: 8px;
+            font-weight: bold;
+            padding: 3px 10px;
+            border-radius: 3px;
+            cursor: pointer;
+        }
+
+        .toggle-btn.active {
+            background: #b8860b;
+            color: #000;
+            box-shadow: 0 0 6px #ffdf00;
+        }
+
+        /* Tombol Fisik */
+        .button-panel { display: flex; gap: 5px; margin-bottom: 10px; }
+        .btn-tape {
+            flex: 1; height: 44px;
+            background: linear-gradient(to bottom, #7a4623, #40210c);
+            border: 2px solid #140802; border-radius: 4px;
+            color: #fdf8e6; font-size: 9px; font-weight: bold;
+            cursor: pointer;
+            box-shadow: 0 3px 0 #100501;
+            display: flex; align-items: center; justify-content: center;
+        }
+        .btn-tape:active, .btn-tape.active {
+            transform: translateY(2px);
+            box-shadow: 0 1px 0 #100501;
+        }
+        .btn-open { background: linear-gradient(to bottom, #96281b, #5c140b); }
+
+        /* Playlist Card */
+        .playlist-card {
+            background: #fdfbf7;
+            border: 2px solid #7a4623;
+            border-radius: 4px;
+            padding: 6px;
+            max-height: 150px;
+            overflow-y: auto;
+        }
+
+        .card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding-bottom: 4px;
+            margin-bottom: 4px;
+            border-bottom: 1px dashed #cca385;
+        }
+
+        .card-title {
+            font-size: 9px;
+            font-weight: bold;
+            color: #40210c;
+            font-family: monospace;
+        }
+
+        .btn-suno-reset {
+            background: #7a4623;
+            color: #fff;
+            border: none;
+            border-radius: 3px;
+            font-size: 8px;
+            font-weight: bold;
+            padding: 2px 6px;
+            cursor: pointer;
+        }
+
+        .playlist-list { list-style: none; }
+
+        .playlist-list li {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 6px;
+            font-size: 10px;
+            padding: 5px;
+            border-bottom: 1px dashed #e8d7c8;
+            cursor: pointer;
+            color: #222;
+        }
+
+        .playlist-list li.playing {
+            font-weight: bold;
+            color: #b71c1c;
+            background: #f5e8d0;
+        }
+
+        .song-name {
+            flex: 1;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .btn-wa {
+            background: #25D366;
+            color: #fff;
+            border: none;
+            border-radius: 3px;
+            font-size: 8px;
+            font-weight: bold;
+            padding: 3px 6px;
+            cursor: pointer;
+            flex-shrink: 0;
+        }
+
+        .btn-wa:active {
+            background: #1da851;
+        }
+
+        .empty-msg { color: #888; font-style: italic; }
+    </style>
 </head>
 <body>
 
@@ -28,7 +388,7 @@
             <div class="radio-light" id="radioLight"></div>
         </div>
 
-        <!-- Middle Section (Kaset Transparan Realistis + VU Meter) -->
+        <!-- Middle Section (Kaset Transparan + VU Meter) -->
         <div class="middle-section">
             <!-- VU Meter -->
             <div class="vu-meter">
@@ -41,8 +401,6 @@
             <!-- Frame Kaset Transparan PNG -->
             <div class="cassette-deck">
                 <div class="real-cassette-frame" id="reelsArea">
-                    
-                    <!-- Layer Roda Gerigi Berputar di Belakang Gambar Transparan -->
                     <div class="hub-overlay left-hub-pos" id="leftReel">
                         <div class="spoke s1"></div>
                         <div class="spoke s2"></div>
@@ -55,27 +413,25 @@
                         <div class="spoke s3"></div>
                     </div>
 
-                    <!-- Overlay Running Text Pas di Atas Stiker Putih -->
                     <div class="label-overlay">
                         <div class="ticker-wrapper">
-                            <div class="clean-running-title" id="songTitle">Tidak Ada Lagu (Pilih File)</div>
+                            <div class="clean-running-title" id="songTitle">Memuat Lagu Suno...</div>
                         </div>
                     </div>
-
                 </div>
             </div>
         </div>
 
         <!-- Panel Controls Audio -->
         <div class="booster-panel">
-            <div class="booster-title">🔊FATUR AUDIO JADUL & HIGH-FIDELITY</div>
+            <div class="booster-title">🔊 FATUR AUDIO JADUL &amp; HIGH-FIDELITY</div>
             <div class="booster-controls">
                 <div class="booster-item">
-                    <label>EXTRA VOLUME</label>
+                    <label for="btnBoost">EXTRA VOLUME</label>
                     <button id="btnBoost" class="toggle-btn">OFF</button>
                 </div>
                 <div class="booster-item">
-                    <label>BASS ENHANCE</label>
+                    <label for="btnBass">BASS ENHANCE</label>
                     <button id="btnBass" class="toggle-btn">OFF</button>
                 </div>
             </div>
@@ -86,33 +442,382 @@
             <label class="btn-tape btn-open" for="fileInput">
                 <span>📁 FOLDER</span>
             </label>
-            <button id="btnPrev" class="btn-tape">
-                <span>⏮ PREV</span>
-            </button>
-            <button id="btnPlay" class="btn-tape">
-                <span>▶ PLAY</span>
-            </button>
-            <button id="btnPause" class="btn-tape">
-                <span>⏸ PAUSE</span>
-            </button>
-            <button id="btnNext" class="btn-tape">
-                <span>⏭ NEXT</span>
-            </button>
+            <button id="btnPrev" class="btn-tape"><span>⏮ PREV</span></button>
+            <button id="btnPlay" class="btn-tape"><span>▶ PLAY</span></button>
+            <button id="btnPause" class="btn-tape"><span>⏸ PAUSE</span></button>
+            <button id="btnNext" class="btn-tape"><span>⏭ NEXT</span></button>
         </div>
 
         <!-- Playlist Card -->
         <div class="playlist-card">
-            <div class="card-title">MEMORI LOKAL • DAFTAR LAGU</div>
+            <div class="card-header">
+                <div class="card-title" id="playlistHeaderTitle">KOLEKSI SUNO • MEMUAT...</div>
+                <button id="btnLoadSuno" class="btn-suno-reset" style="display: none;">↩ LAGU SUNO</button>
+            </div>
             <ul id="playlistView" class="playlist-list">
-                <li class="empty-msg">Klik [📁 FOLDER] untuk memilih lagu dari HP kamu.</li>
+                <li class="empty-msg">Sedang mengambil daftar lagu dari GitHub...</li>
             </ul>
         </div>
     </div>
 
     <!-- Hidden Input & Engine -->
     <input type="file" id="fileInput" accept="audio/*" multiple style="display: none;">
-    <audio id="audioEngine"></audio>
+    <audio id="audioEngine" crossorigin="anonymous"></audio>
 
-    <script src="script.js"></script>
+    <script>
+        // ==========================================================
+        // 🎵 KONFIGURASI REPOSITORY GITHUB LAGU SUNO
+        // ==========================================================
+        const GITHUB_USER = 'fatchurohman';
+        const GITHUB_REPO = 'lagu-suno-kreasiku';
+        const GITHUB_PAGES_URL = `https://${GITHUB_USER}.github.io/${GITHUB_REPO}/`;
+
+        const audio = document.getElementById('audioEngine');
+        const fileInput = document.getElementById('fileInput');
+        const songTitle = document.getElementById('songTitle');
+        const playlistView = document.getElementById('playlistView');
+        const playlistHeaderTitle = document.getElementById('playlistHeaderTitle');
+        const btnLoadSuno = document.getElementById('btnLoadSuno');
+        const dialNeedle = document.getElementById('dialNeedle');
+        const vuNeedle = document.getElementById('vuNeedle');
+        const leftReel = document.getElementById('leftReel');
+        const rightReel = document.getElementById('rightReel');
+        const freqDisplay = document.getElementById('freqDisplay');
+        const radioLight = document.getElementById('radioLight');
+        const reelsArea = document.getElementById('reelsArea');
+
+        const btnPlay = document.getElementById('btnPlay');
+        const btnPause = document.getElementById('btnPause');
+        const btnPrev = document.getElementById('btnPrev');
+        const btnNext = document.getElementById('btnNext');
+        const btnBoost = document.getElementById('btnBoost');
+        const btnBass = document.getElementById('btnBass');
+
+        let playlist = [];
+        let currentIndex = 0;
+        let currentBlobUrl = null;
+        let retriedWithoutCors = false;
+
+        let audioCtx, source, gainNode, bassFilter, analyser, dataArray;
+        let isBoostOn = false;
+        let isBassOn = false;
+
+        // Ambil daftar lagu otomatis dari GitHub
+        async function loadSunoList() {
+            playlistHeaderTitle.textContent = "KOLEKSI SUNO • MEMUAT...";
+            btnLoadSuno.style.display = "none";
+            playlistView.innerHTML = '<li class="empty-msg">Sedang mengambil daftar lagu dari GitHub...</li>';
+
+            try {
+                const repoRes = await fetch(`https://api.github.com/repos/${GITHUB_USER}/${GITHUB_REPO}`);
+                if (!repoRes.ok) throw new Error('Repo tidak ditemukan atau bersifat Private');
+                const repoData = await repoRes.json();
+                const branch = repoData.default_branch || 'main';
+
+                const treeRes = await fetch(`https://api.github.com/repos/${GITHUB_USER}/${GITHUB_REPO}/git/trees/${branch}?recursive=1`);
+                const treeData = await treeRes.json();
+
+                const audioFiles = (treeData.tree || []).filter(item =>
+                    item.type === 'blob' && /\.(mp3|m4a|wav|ogg|flac)$/i.test(item.path)
+                );
+
+                if (audioFiles.length === 0) {
+                    playlistHeaderTitle.textContent = "KOLEKSI SUNO • KOSONG";
+                    playlistView.innerHTML = '<li class="empty-msg">Tidak ditemukan file audio di repo GitHub tersebut.</li>';
+                    songTitle.textContent = "Belum Ada Lagu";
+                    return;
+                }
+
+                playlist = audioFiles.map(file => {
+                    const fileName = file.path.split('/').pop();
+                    const cleanTitle = fileName.replace(/\.[^/.]+$/, "").replace(/[-_]/g, " ");
+                    const encodedPath = file.path.split('/').map(encodeURIComponent).join('/');
+                    const audioUrl = `${GITHUB_PAGES_URL}${encodedPath}`;
+
+                    return {
+                        title: cleanTitle,
+                        src: audioUrl,
+                        shareUrl: audioUrl,
+                        isLocal: false
+                    };
+                });
+
+                currentIndex = 0;
+                playlistHeaderTitle.textContent = `KOLEKSI SUNO • ${playlist.length} LAGU`;
+                loadSong(0);
+            } catch (err) {
+                console.error(err);
+                playlistHeaderTitle.textContent = "KOLEKSI SUNO • GAGAL MUAT";
+                playlistView.innerHTML = '<li class="empty-msg">Gagal memuat dari GitHub. Cek koneksi internet kamu.</li>';
+                songTitle.textContent = "Gagal Memuat Lagu";
+            }
+        }
+
+        btnLoadSuno.addEventListener('click', loadSunoList);
+
+        // Pilih file audio lokal dari HP
+        fileInput.addEventListener('change', (e) => {
+            const files = Array.from(e.target.files);
+            const audioFiles = files.filter(f => f.type.startsWith('audio/') || f.name.match(/\.(mp3|m4a|wav|ogg|flac)$/i));
+            if (audioFiles.length === 0) return;
+
+            playlist = audioFiles.map(file => ({
+                title: file.name.replace(/\.[^/.]+$/, ""),
+                file: file,
+                isLocal: true
+            }));
+
+            currentIndex = 0;
+            playlistHeaderTitle.textContent = "MEMORI LOKAL • DAFTAR LAGU";
+            btnLoadSuno.style.display = "inline-block";
+            loadSong(currentIndex);
+            playAudio();
+        });
+
+        // Fungsi Share ke WhatsApp
+        function shareToWhatsApp(item) {
+            let text = `🎵 Dengerin lagu *"${item.title}"* di 60s Vintage Tape Player!`;
+            if (item.shareUrl) {
+                text += `\n\nDengar lagunya di sini:\n${item.shareUrl}`;
+            }
+            const waUrl = `https://wa.me/?text=${encodeURIComponent(text)}`;
+            window.open(waUrl, '_blank');
+        }
+
+        function renderPlaylist() {
+            playlistView.innerHTML = '';
+            if (playlist.length === 0) {
+                playlistView.innerHTML = '<li class="empty-msg">Belum ada lagu. Klik [📁 FOLDER] untuk memilih file.</li>';
+                return;
+            }
+
+            playlist.forEach((item, index) => {
+                const li = document.createElement('li');
+                if (index === currentIndex) li.classList.add('playing');
+
+                const nameSpan = document.createElement('span');
+                nameSpan.className = 'song-name';
+                nameSpan.textContent = `${index + 1}. ${item.title}`;
+
+                const waBtn = document.createElement('button');
+                waBtn.className = 'btn-wa';
+                waBtn.textContent = '📤 WA';
+                waBtn.title = 'Bagikan ke WhatsApp';
+                waBtn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    shareToWhatsApp(item);
+                });
+
+                li.appendChild(nameSpan);
+                li.appendChild(waBtn);
+
+                li.addEventListener('click', () => {
+                    currentIndex = index;
+                    loadSong(currentIndex);
+                    playAudio();
+                });
+
+                playlistView.appendChild(li);
+            });
+        }
+
+        function loadSong(index) {
+            const item = playlist[index];
+            if (!item) return;
+
+            if (currentBlobUrl) {
+                URL.revokeObjectURL(currentBlobUrl);
+                currentBlobUrl = null;
+            }
+
+            retriedWithoutCors = false;
+            audio.crossOrigin = "anonymous";
+
+            if (item.isLocal) {
+                currentBlobUrl = URL.createObjectURL(item.file);
+                audio.src = currentBlobUrl;
+            } else {
+                audio.src = item.src;
+            }
+
+            songTitle.textContent = item.title;
+            songTitle.style.animation = 'none';
+            songTitle.offsetHeight;
+            songTitle.style.animation = 'marquee 12s linear infinite';
+
+            renderPlaylist();
+        }
+
+        // Fallback jika CORS diblokir
+        audio.addEventListener('error', () => {
+            const item = playlist[currentIndex];
+            if (item && !item.isLocal && !retriedWithoutCors) {
+                retriedWithoutCors = true;
+                audio.removeAttribute('crossorigin');
+                audio.src = item.src;
+                audio.play().catch(err => console.log(err));
+            }
+        });
+
+        function playAudio() {
+            if (!audio.src) return;
+
+            initWebAudio();
+            if (audioCtx && audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+
+            audio.play().then(() => {
+                leftReel.classList.add('spinning');
+                rightReel.classList.add('spinning');
+                btnPlay.classList.add('active');
+                btnPause.classList.remove('active');
+            }).catch(err => console.log(err));
+        }
+
+        function pauseAudio() {
+            audio.pause();
+            leftReel.classList.remove('spinning');
+            rightReel.classList.remove('spinning');
+            btnPlay.classList.remove('active');
+            btnPause.classList.add('active');
+        }
+
+        btnPlay.addEventListener('click', playAudio);
+        btnPause.addEventListener('click', pauseAudio);
+
+        btnNext.addEventListener('click', () => {
+            if (playlist.length === 0) return;
+            currentIndex = (currentIndex + 1) % playlist.length;
+            loadSong(currentIndex);
+            playAudio();
+        });
+
+        btnPrev.addEventListener('click', () => {
+            if (playlist.length === 0) return;
+            currentIndex = (currentIndex - 1 + playlist.length) % playlist.length;
+            loadSong(currentIndex);
+            playAudio();
+        });
+
+        audio.addEventListener('timeupdate', () => {
+            if (audio.duration) {
+                const progress = (audio.currentTime / audio.duration);
+                dialNeedle.style.left = `${progress * 100}%`;
+            }
+        });
+
+        freqDisplay.addEventListener('click', (e) => {
+            if (!audio.duration) return;
+            const rect = freqDisplay.getBoundingClientRect();
+            const clickX = e.clientX - rect.left;
+            audio.currentTime = (clickX / rect.width) * audio.duration;
+        });
+
+        audio.addEventListener('ended', () => btnNext.click());
+
+        // Web Audio API & Analyser Jarum S-Meter
+        function initWebAudio() {
+            if (audioCtx) return;
+            try {
+                audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                source = audioCtx.createMediaElementSource(audio);
+
+                gainNode = audioCtx.createGain();
+                gainNode.gain.value = isBoostOn ? 1.25 : 1.0;
+
+                bassFilter = audioCtx.createBiquadFilter();
+                bassFilter.type = 'lowshelf';
+                bassFilter.frequency.value = 150;
+                bassFilter.gain.value = isBassOn ? 5 : 0;
+
+                analyser = audioCtx.createAnalyser();
+                analyser.fftSize = 64;
+                dataArray = new Uint8Array(analyser.frequencyBinCount);
+
+                source.connect(bassFilter);
+                bassFilter.connect(gainNode);
+                gainNode.connect(analyser);
+                analyser.connect(audioCtx.destination);
+
+                renderAudioVisuals();
+            } catch (e) {
+                console.log("Audio Engine Ready");
+            }
+        }
+
+        btnBoost.addEventListener('click', () => {
+            initWebAudio();
+            isBoostOn = !isBoostOn;
+            if (gainNode) gainNode.gain.value = isBoostOn ? 1.25 : 1.0;
+            btnBoost.textContent = isBoostOn ? "ON" : "OFF";
+            btnBoost.classList.toggle('active', isBoostOn);
+        });
+
+        btnBass.addEventListener('click', () => {
+            initWebAudio();
+            isBassOn = !isBassOn;
+            if (bassFilter) bassFilter.gain.value = isBassOn ? 5 : 0;
+            btnBass.textContent = isBassOn ? "ON" : "OFF";
+            btnBass.classList.toggle('active', isBassOn);
+        });
+
+        // Render Gerakan Jarum S-Meter Mengikuti Amplitude Lagu
+        function renderAudioVisuals() {
+            requestAnimationFrame(renderAudioVisuals);
+            if (!analyser || audio.paused) {
+                vuNeedle.style.transform = 'rotate(-30deg)';
+                radioLight.style.opacity = '0.3';
+                return;
+            }
+
+            analyser.getByteFrequencyData(dataArray);
+            let sum = 0;
+            for (let i = 0; i < dataArray.length; i++) {
+                sum += dataArray[i];
+            }
+            let avg = sum / dataArray.length;
+
+            let angle = -30 + (avg / 255) * 60;
+            vuNeedle.style.transform = `rotate(${angle}deg)`;
+
+            let glowIntensity = 0.3 + (avg / 255) * 0.7;
+            radioLight.style.opacity = glowIntensity.toString();
+        }
+
+        // Drag Reels untuk geser durasi lagu
+        let startX = 0;
+        let isDragging = false;
+
+        reelsArea.addEventListener('pointerdown', (e) => {
+            if (!audio.src) return;
+            isDragging = true;
+            startX = e.clientX;
+        });
+
+        window.addEventListener('pointermove', (e) => {
+            if (!isDragging || !audio.duration) return;
+            let deltaX = e.clientX - startX;
+            audio.currentTime = Math.max(0, Math.min(audio.duration, audio.currentTime + deltaX * 0.05));
+            startX = e.clientX;
+
+            leftReel.style.transform = `rotate(${audio.currentTime * 50}deg)`;
+            rightReel.style.transform = `rotate(${audio.currentTime * 50}deg)`;
+        });
+
+        window.addEventListener('pointerup', () => { isDragging = false; });
+
+        // Jalankan penarik lagu GitHub otomatis saat halaman dibuka
+        loadSunoList();
+
+        // Daftarkan Service Worker untuk PWA
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('./sw.js')
+                    .then(() => console.log('Service Worker aktif'))
+                    .catch(err => console.log('SW gagal:', err));
+            });
+        }
+    </script>
 </body>
 </html>
