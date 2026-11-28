@@ -8,6 +8,13 @@
     <link rel="manifest" href="manifest.json">
     <meta name="theme-color" content="#7a4623">
 
+    <!-- Preview WhatsApp / Media Sosial -->
+    <meta property="og:title" content="60s Vintage Tape Player - fatur62">
+    <meta property="og:description" content="Dengarkan koleksi lagu Suno kreasiku dengan pemutar kaset jadul!">
+    <meta property="og:type" content="website">
+    <!-- Ganti URL di bawah dengan alamat lengkap icon-512.jpg di GitHub Pages kamu -->
+    <meta property="og:image" content="icon-512.jpg">
+
     <style>
         * {
             box-sizing: border-box;
@@ -537,14 +544,17 @@
                     return {
                         title: cleanTitle,
                         src: audioUrl,
-                        shareUrl: audioUrl,
                         isLocal: false
                     };
                 });
 
-                currentIndex = 0;
+                // Cek apakah dibuka dari link share WA (?lagu=...)
+                const params = new URLSearchParams(window.location.search);
+                const sharedIndex = parseInt(params.get('lagu'), 10);
+                currentIndex = (!isNaN(sharedIndex) && sharedIndex >= 0 && sharedIndex < playlist.length) ? sharedIndex : 0;
+
                 playlistHeaderTitle.textContent = `KOLEKSI SUNO • ${playlist.length} LAGU`;
-                loadSong(0);
+                loadSong(currentIndex);
             } catch (err) {
                 console.error(err);
                 playlistHeaderTitle.textContent = "KOLEKSI SUNO • GAGAL MUAT";
@@ -574,11 +584,12 @@
             playAudio();
         });
 
-        // Fungsi Share ke WhatsApp
-        function shareToWhatsApp(item) {
+        // Fungsi Share ke WhatsApp (Buka di Aplikasi Vintage Tape)
+        function shareToWhatsApp(item, index) {
             let text = `🎵 Dengerin lagu *"${item.title}"* di 60s Vintage Tape Player!`;
-            if (item.shareUrl) {
-                text += `\n\nDengar lagunya di sini:\n${item.shareUrl}`;
+            if (!item.isLocal) {
+                const appUrl = `${window.location.origin}${window.location.pathname}?lagu=${index}`;
+                text += `\n\nPutar di sini:\n${appUrl}`;
             }
             const waUrl = `https://wa.me/?text=${encodeURIComponent(text)}`;
             window.open(waUrl, '_blank');
@@ -605,7 +616,7 @@
                 waBtn.title = 'Bagikan ke WhatsApp';
                 waBtn.addEventListener('click', (e) => {
                     e.stopPropagation();
-                    shareToWhatsApp(item);
+                    shareToWhatsApp(item, index);
                 });
 
                 li.appendChild(nameSpan);
