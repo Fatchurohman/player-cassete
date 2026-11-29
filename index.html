@@ -309,12 +309,12 @@
             font-weight: bold;
             text-align: center;
             color: #ffd89b;
-            margin-bottom: 4px;
+            margin-bottom: 5px;
             font-family: monospace;
         }
 
-        .booster-controls { display: flex; justify-content: space-around; }
-        .booster-item { display: flex; flex-direction: column; align-items: center; gap: 2px; }
+        .booster-controls { display: flex; justify-content: space-around; gap: 4px; }
+        .booster-item { display: flex; flex-direction: column; align-items: center; gap: 3px; }
         .booster-item label { font-size: 8px; font-weight: bold; color: #b8860b; font-family: monospace; cursor: pointer; }
 
         .toggle-btn {
@@ -517,13 +517,17 @@
             </div>
         </div>
 
-        <!-- Panel Controls Audio -->
+        <!-- Panel Controls Audio (Mini-Mastering) -->
         <div class="booster-panel">
-            <div class="booster-title">🔊 FATUR AUDIO JADUL &amp; HIGH-FIDELITY</div>
+            <div class="booster-title">🔊 FATUR AUDIO MASTERING &amp; HIGH-FIDELITY</div>
             <div class="booster-controls">
                 <div class="booster-item">
                     <label for="btnBoost">EXTRA VOLUME</label>
-                    <button id="btnBoost" class="toggle-btn">OFF</button>
+                    <button id="btnBoost" class="toggle-btn active">ON</button>
+                </div>
+                <div class="booster-item">
+                    <label for="btnClear">CRYSTAL CLEAR</label>
+                    <button id="btnClear" class="toggle-btn active">ON</button>
                 </div>
                 <div class="booster-item">
                     <label for="btnBass">BASS ENHANCE</label>
@@ -586,6 +590,7 @@
         const btnPrev = document.getElementById('btnPrev');
         const btnNext = document.getElementById('btnNext');
         const btnBoost = document.getElementById('btnBoost');
+        const btnClear = document.getElementById('btnClear');
         const btnBass = document.getElementById('btnBass');
 
         let playlist = [];
@@ -593,8 +598,10 @@
         let currentBlobUrl = null;
         let retriedWithoutCors = false;
 
-        let audioCtx, source, gainNode, bassFilter, analyser, dataArray;
-        let isBoostOn = false;
+        // Web Audio API Nodes (Mini-Mastering)
+        let audioCtx, source, mudCutFilter, presenceFilter, bassFilter, gainNode, compressor, analyser, dataArray;
+        let isBoostOn = true;   // Otomatis ON (Lebih kencang + aman compressor)
+        let isClearOn = true;   // Otomatis ON (Lebih jernih & bening)
         let isBassOn = false;
 
         // Fungsi pembersih judul lagu (buang ekstensi & angka panjang di depan)
@@ -748,7 +755,7 @@
                 audio.src = item.src;
             }
 
-            songTitle.textContent = `🎵 SAIKI LAGI NYETEL LAGU: ${item.title}`;
+            songTitle.textContent = `🎵 NOW PLAYING: ${item.title}`;
             songTitle.style.animation = 'none';
             songTitle.offsetHeight;
             songTitle.style.animation = 'marquee 12s linear infinite';
@@ -824,28 +831,56 @@
 
         audio.addEventListener('ended', () => btnNext.click());
 
-        // Web Audio API & Analyser Jarum VU Meter
+        // Web Audio API: Mini-Mastering (Jernih + Kencang Anti-Pecah)
         function initWebAudio() {
             if (audioCtx) return;
             try {
                 audioCtx = new (window.AudioContext || window.webkitAudioContext)();
                 source = audioCtx.createMediaElementSource(audio);
 
-                gainNode = audioCtx.createGain();
-                gainNode.gain.value = isBoostOn ? 1.25 : 1.0;
+                // 1. Potong frekuensi "mendem" (300 Hz)
+                mudCutFilter = audioCtx.createBiquadFilter();
+                mudCutFilter.type = 'peaking';
+                mudCutFilter.frequency.value = 300;
+                mudCutFilter.Q.value = 1.2;
+                mudCutFilter.gain.value = isClearOn ? -3.0 : 0;
 
+                // 2. Angkat kejernihan vokal & detail treble (4.500 Hz)
+                presenceFilter = audioCtx.createBiquadFilter();
+                presenceFilter.type = 'highshelf';
+                presenceFilter.frequency.value = 4500;
+                presenceFilter.gain.value = isClearOn ? 4.5 : 0;
+
+                // 3. Bass Enhance (130 Hz)
                 bassFilter = audioCtx.createBiquadFilter();
                 bassFilter.type = 'lowshelf';
-                bassFilter.frequency.value = 150;
-                bassFilter.gain.value = isBassOn ? 5 : 0;
+                bassFilter.frequency.value = 130;
+                bassFilter.gain.value = isBassOn ? 5.0 : 0;
 
+                // 4. Penguat Volume (Gain)
+                gainNode = audioCtx.createGain();
+                gainNode.gain.value = isBoostOn ? 1.55 : 1.0;
+
+                // 5. Dynamics Compressor / Limiter (Pengaman biar kencang tapi nggak sember)
+                compressor = audioCtx.createDynamicsCompressor();
+                compressor.threshold.value = -12;
+                compressor.knee.value = 18;
+                compressor.ratio.value = 8;
+                compressor.attack.value = 0.005;
+                compressor.release.value = 0.2;
+
+                // 6. Analyser untuk Jarum VU Meter
                 analyser = audioCtx.createAnalyser();
                 analyser.fftSize = 64;
                 dataArray = new Uint8Array(analyser.frequencyBinCount);
 
-                source.connect(bassFilter);
+                // Jalur kabel audio
+                source.connect(mudCutFilter);
+                mudCutFilter.connect(presenceFilter);
+                presenceFilter.connect(bassFilter);
                 bassFilter.connect(gainNode);
-                gainNode.connect(analyser);
+                gainNode.connect(compressor);
+                compressor.connect(analyser);
                 analyser.connect(audioCtx.destination);
 
                 renderAudioVisuals();
@@ -857,15 +892,24 @@
         btnBoost.addEventListener('click', () => {
             initWebAudio();
             isBoostOn = !isBoostOn;
-            if (gainNode) gainNode.gain.value = isBoostOn ? 1.25 : 1.0;
+            if (gainNode) gainNode.gain.value = isBoostOn ? 1.55 : 1.0;
             btnBoost.textContent = isBoostOn ? "ON" : "OFF";
             btnBoost.classList.toggle('active', isBoostOn);
+        });
+
+        btnClear.addEventListener('click', () => {
+            initWebAudio();
+            isClearOn = !isClearOn;
+            if (mudCutFilter) mudCutFilter.gain.value = isClearOn ? -3.0 : 0;
+            if (presenceFilter) presenceFilter.gain.value = isClearOn ? 4.5 : 0;
+            btnClear.textContent = isClearOn ? "ON" : "OFF";
+            btnClear.classList.toggle('active', isClearOn);
         });
 
         btnBass.addEventListener('click', () => {
             initWebAudio();
             isBassOn = !isBassOn;
-            if (bassFilter) bassFilter.gain.value = isBassOn ? 5 : 0;
+            if (bassFilter) bassFilter.gain.value = isBassOn ? 5.0 : 0;
             btnBass.textContent = isBassOn ? "ON" : "OFF";
             btnBass.classList.toggle('active', isBassOn);
         });
