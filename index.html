@@ -12,7 +12,6 @@
     <meta property="og:title" content="60s Vintage Tape Player - fatur62">
     <meta property="og:description" content="Dengarkan koleksi lagu Suno kreasiku dengan pemutar kaset jadul!">
     <meta property="og:type" content="website">
-    <!-- Ganti URL di bawah dengan alamat lengkap icon-512.jpg di GitHub Pages kamu -->
     <meta property="og:image" content="icon-512.jpg">
 
     <style>
@@ -35,14 +34,29 @@
             padding: 10px;
         }
 
-        /* Bodi Kayu Mahoni Klasik */
+        /* Bodi Kayu Mahoni Glossy + Serat Kayu + Lis Emas */
         .vintage-player {
             width: 100%;
             max-width: 420px;
-            background: radial-gradient(circle at center, #7a4623 0%, #40210c 70%, #210e03 100%);
-            border: 8px solid #140802;
-            border-radius: 14px;
-            box-shadow: 0 15px 35px rgba(0,0,0,0.95);
+            background:
+                linear-gradient(135deg, rgba(255, 220, 170, 0.14) 0%, rgba(255, 255, 255, 0) 45%, rgba(0, 0, 0, 0.35) 100%),
+                repeating-linear-gradient(
+                    92deg,
+                    rgba(30, 10, 2, 0.18) 0px,
+                    rgba(30, 10, 2, 0.18) 2px,
+                    transparent 2px,
+                    transparent 7px,
+                    rgba(120, 55, 20, 0.12) 7px,
+                    rgba(120, 55, 20, 0.12) 11px
+                ),
+                radial-gradient(circle at 30% 20%, #6b3416 0%, #3d1908 55%, #1c0902 100%);
+            border: 6px solid #120601;
+            border-radius: 16px;
+            box-shadow:
+                0 20px 45px rgba(0, 0, 0, 0.95),
+                inset 0 1px 1px rgba(255, 215, 140, 0.45),
+                inset 0 0 0 2px rgba(184, 134, 11, 0.35),
+                inset 0 0 25px rgba(0, 0, 0, 0.75);
             padding: 14px;
             position: relative;
         }
@@ -120,33 +134,81 @@
             margin-bottom: 12px;
         }
 
-        /* S-Meter */
+        /* VU Meter Analog Realistis */
         .vu-meter {
-            width: 65px;
+            width: 72px;
             height: 135px;
-            background: #fcf8ec;
-            border: 3px solid #4a2e16;
-            border-radius: 6px;
-            padding: 6px 4px;
+            background: radial-gradient(circle at 50% 85%, #fff4cc 0%, #e8c77b 55%, #b5893d 100%);
+            border: 4px solid #2b180b;
+            border-radius: 8px;
+            padding: 4px;
             text-align: center;
-            box-shadow: inset 0 0 6px rgba(0,0,0,0.3);
+            box-shadow:
+                inset 0 0 14px rgba(80, 40, 0, 0.65),
+                inset 0 2px 4px rgba(0, 0, 0, 0.6),
+                0 2px 5px rgba(0, 0, 0, 0.8);
             overflow: hidden;
+            position: relative;
         }
 
-        .vu-label { font-size: 8px; font-weight: bold; color: #4a2e16; font-family: monospace; }
-        .vu-dial { height: 105px; position: relative; border-bottom: 2px solid #aaa; }
+        .vu-meter::after {
+            content: "";
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(125deg, rgba(255, 255, 255, 0.32) 0%, rgba(255, 255, 255, 0.05) 40%, transparent 45%);
+            pointer-events: none;
+            z-index: 6;
+        }
+
+        .vu-label {
+            font-size: 9px;
+            font-weight: 900;
+            color: #2b1608;
+            font-family: 'Courier New', monospace;
+            letter-spacing: 1px;
+            margin-top: 2px;
+        }
+
+        .vu-dial {
+            height: 108px;
+            position: relative;
+        }
+
+        .vu-scale-svg {
+            position: absolute;
+            top: 6px;
+            left: 0;
+            width: 100%;
+            height: 75px;
+            pointer-events: none;
+        }
 
         .vu-needle {
             position: absolute;
-            bottom: 0;
+            bottom: 8px;
             left: 50%;
             margin-left: -1px;
             width: 2px;
-            height: 65px;
-            background: #d32f2f;
+            height: 78px;
+            background: linear-gradient(to top, #111 0%, #c62828 70%, #ff1744 100%);
             transform-origin: bottom center;
-            transform: rotate(-30deg);
-            transition: transform 0.05s ease-out;
+            transform: rotate(-32deg);
+            transition: transform 0.06s ease-out;
+            box-shadow: 1px 0 3px rgba(0, 0, 0, 0.45);
+            z-index: 3;
+        }
+
+        .vu-pivot {
+            position: absolute;
+            bottom: 0;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            background: radial-gradient(circle at 35% 35%, #666, #111 70%);
+            border: 2px solid #8a6d3b;
+            z-index: 4;
         }
 
         /* === MEMANGGIL GAMBAR kaset.png TRANSPARAN === */
@@ -399,9 +461,22 @@
         <div class="middle-section">
             <!-- VU Meter -->
             <div class="vu-meter">
-                <div class="vu-label">S-METER</div>
+                <div class="vu-label">VU • dB</div>
                 <div class="vu-dial">
+                    <svg class="vu-scale-svg" viewBox="0 0 100 75">
+                        <path d="M 10 55 A 48 48 0 0 1 68 15" fill="none" stroke="#22140a" stroke-width="2.2"/>
+                        <path d="M 68 15 A 48 48 0 0 1 90 55" fill="none" stroke="#c62828" stroke-width="3.2"/>
+                        <line x1="14" y1="48" x2="20" y2="51" stroke="#22140a" stroke-width="1.5"/>
+                        <line x1="28" y1="30" x2="33" y2="35" stroke="#22140a" stroke-width="1.5"/>
+                        <line x1="50" y1="18" x2="50" y2="25" stroke="#22140a" stroke-width="1.8"/>
+                        <line x1="72" y1="24" x2="68" y2="30" stroke="#c62828" stroke-width="2"/>
+                        <line x1="86" y1="46" x2="80" y2="49" stroke="#c62828" stroke-width="2"/>
+                        <text x="8" y="66" font-size="9" font-weight="bold" fill="#22140a">-20</text>
+                        <text x="45" y="13" font-size="9" font-weight="bold" fill="#22140a">0</text>
+                        <text x="76" y="66" font-size="9" font-weight="bold" fill="#c62828">+3</text>
+                    </svg>
                     <div class="vu-needle" id="vuNeedle"></div>
+                    <div class="vu-pivot"></div>
                 </div>
             </div>
 
@@ -727,7 +802,7 @@
 
         audio.addEventListener('ended', () => btnNext.click());
 
-        // Web Audio API & Analyser Jarum S-Meter
+        // Web Audio API & Analyser Jarum VU Meter
         function initWebAudio() {
             if (audioCtx) return;
             try {
@@ -773,11 +848,11 @@
             btnBass.classList.toggle('active', isBassOn);
         });
 
-        // Render Gerakan Jarum S-Meter Mengikuti Amplitude Lagu
+        // Render Gerakan Jarum VU Meter Mengikuti Amplitude Lagu
         function renderAudioVisuals() {
             requestAnimationFrame(renderAudioVisuals);
             if (!analyser || audio.paused) {
-                vuNeedle.style.transform = 'rotate(-30deg)';
+                vuNeedle.style.transform = 'rotate(-32deg)';
                 radioLight.style.opacity = '0.3';
                 return;
             }
@@ -789,7 +864,7 @@
             }
             let avg = sum / dataArray.length;
 
-            let angle = -30 + (avg / 255) * 60;
+            let angle = -32 + (avg / 255) * 64;
             vuNeedle.style.transform = `rotate(${angle}deg)`;
 
             let glowIntensity = 0.3 + (avg / 255) * 0.7;
