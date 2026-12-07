@@ -146,11 +146,11 @@
 
         .dial-needle {
             position: absolute;
-            top: 0; bottom: 0; left: 0%;
+            top: 0; bottom: 0; left: 0px;
             width: 3px;
             background: #ff3300;
             box-shadow: 0 0 6px #ff3300;
-            transition: left 0.2s linear;
+            transition: left 0.15s linear;
             z-index: 2;
         }
 
@@ -570,6 +570,8 @@
         const GITHUB_USER = 'fatchurohman';
         const GITHUB_REPO = 'lagu-suno-kreasiku';
         const GITHUB_PAGES_URL = `https://${GITHUB_USER}.github.io/${GITHUB_REPO}/`;
+        const CACHE_KEY = `suno_playlist_${GITHUB_USER}_${GITHUB_REPO}_v1`;
+        const CACHE_TTL = 15 * 60 * 1000; // Simpan cache 15 menit (hemat kuota API)
 
         const audio = document.getElementById('audioEngine');
         const fileInput = document.getElementById('fileInput');
@@ -597,6 +599,7 @@
         let currentIndex = 0;
         let currentBlobUrl = null;
         let retriedWithoutCors = false;
+        let animationId = null;
 
         // Web Audio API Nodes (Mini-Mastering)
         let audioCtx, source, mudCutFilter, presenceFilter, bassFilter, gainNode, compressor, analyser, dataArray;
@@ -613,61 +616,115 @@
             return name.replace(/\b\w/g, c => c.toUpperCase());
         }
 
-        // Ambil daftar lagu otomatis dari GitHub
-        async function loadSunoList() {
+        // Ambil daftar lagu dari GitHub (dengan Cache + Urutan Dibalik: Terbaru di Atas)
+        async function loadSunoList(forceRefresh = false) {
             playlistHeaderTitle.textContent = "KOLEKSI SUNO • MEMUAT...";
             btnLoadSuno.style.display = "none";
             playlistView.innerHTML = '<li class="empty-msg">Sedang mengambil daftar lagu dari GitHub...</li>';
 
+            let cachedData = null;
             try {
-                const repoRes = await fetch(`https://api.github.com/repos/${GITHUB_USER}/${GITHUB_REPO}`);
-                if (!repoRes.ok) throw new Error('Repo tidak ditemukan atau bersifat Private');
-                const repoData = await repoRes.json();
-                const branch = repoData.default_branch || 'main';
+                const rawCache = localStorage.getItem(CACHE_KEY);
+                if (rawCache) cachedData = JSON.parse(rawCache);
+            } catch (e) {
+                cachedData = null;
+            }
 
-                const treeRes = await fetch(`https://api.github.com/repos/${GITHUB_USER}/${GITHUB_REPO}/git/trees/${branch}?recursive=1`);
-                const treeData = await treeRes.json();
+            try {
+                let audioFiles = null;
 
-                const audioFiles = (treeData.tree || []).filter(item =>
-                    item.type === 'blob' && /\.(mp3|m4a|wav|ogg|flac)$/i.test(item.path)
-                );
+                // Pakai cache jika belum kedaluwarsa (15 menit)
+                if (!forceRefresh && cachedData && (Date.now() - cachedData.timestamp < CACHE_TTL)) {
+                    audioFiles = cachedData.files;
+                } else {
+                    // Langsung tembak branch 'main' (hemat 1 request API), fallback ke 'master' jika perlu
+                    let treeRes = await fetch(`https://api.github.com/repos/${GITHUB_USER}/${GITHUB_REPO}/git/trees/main?recursive=1`);
+                    if (!treeRes.ok && treeRes.status === 404) {
+                        treeRes = await fetch(`https://api.github.com/repos/${GITHUB_USER}/${GITHUB_REPO}/git/trees/master?recursive=1`);
+                    }
+                    if (!treeRes.ok) throw new Error(`HTTP ${treeRes.status}`);
 
-                if (audioFiles.length === 0) {
+                    const treeData = await treeRes.json();
+                    audioFiles = (treeData.tree || [])
+                        .filter(item => item.type === 'blob' && /\.(mp3|m4a|wav|ogg|flac)$/i.test(item.path))
+                        .map(item => item.path)
+                        .reverse(); // Dibalik: lagu terbaru berada di posisi paling atas
+
+                    try {
+                        localStorage.setItem(CACHE_KEY, JSON.stringify({
+                            timestamp: Date.now(),
+                            files: audioFiles
+                        }));
+                    } catch (e) { /* Abaikan jika storage penuh */ }
+                }
+
+                if (!audioFiles || audioFiles.length === 0) {
                     playlistHeaderTitle.textContent = "KOLEKSI SUNO • KOSONG";
                     playlistView.innerHTML = '<li class="empty-msg">Tidak ditemukan file audio di repo GitHub tersebut.</li>';
                     songTitle.textContent = "Belum Ada Lagu";
                     return;
                 }
 
-                playlist = audioFiles.map(file => {
-                    const fileName = file.path.split('/').pop();
+                playlist = audioFiles.map(filePath => {
+                    const fileName = filePath.split('/').pop();
                     const cleanTitle = formatCleanTitle(fileName);
-                    const encodedPath = file.path.split('/').map(encodeURIComponent).join('/');
+                    const encodedPath = filePath.split('/').map(encodeURIComponent).join('/');
                     const audioUrl = `${GITHUB_PAGES_URL}${encodedPath}`;
 
                     return {
+                        id: fileName,
                         title: cleanTitle,
                         src: audioUrl,
                         isLocal: false
                     };
                 });
 
-                // Cek apakah dibuka dari link share WA (?lagu=...)
+                // Cek parameter link share WA (?lagu=...) — mendukung nama file maupun nomor urut lama
                 const params = new URLSearchParams(window.location.search);
-                const sharedIndex = parseInt(params.get('lagu'), 10);
-                currentIndex = (!isNaN(sharedIndex) && sharedIndex >= 0 && sharedIndex < playlist.length) ? sharedIndex : 0;
+                const laguParam = params.get('lagu');
+                let targetIndex = 0;
 
+                if (laguParam) {
+                    const foundById = playlist.findIndex(item => item.id === laguParam || item.title === laguParam);
+                    if (foundById !== -1) {
+                        targetIndex = foundById;
+                    } else if (/^\d+$/.test(laguParam)) {
+                        const parsedIdx = parseInt(laguParam, 10);
+                        if (parsedIdx >= 0 && parsedIdx < playlist.length) {
+                            targetIndex = parsedIdx;
+                        }
+                    }
+                }
+
+                currentIndex = targetIndex;
                 playlistHeaderTitle.textContent = `KOLEKSI SUNO • ${playlist.length} LAGU`;
                 loadSong(currentIndex);
             } catch (err) {
                 console.error(err);
-                playlistHeaderTitle.textContent = "KOLEKSI SUNO • GAGAL MUAT";
-                playlistView.innerHTML = '<li class="empty-msg">Gagal memuat dari GitHub. Cek koneksi internet kamu.</li>';
-                songTitle.textContent = "Gagal Memuat Lagu";
+                // Fallback ke cache lama jika limit API tercapai atau offline
+                if (cachedData && cachedData.files && cachedData.files.length > 0) {
+                    playlist = cachedData.files.map(filePath => {
+                        const fileName = filePath.split('/').pop();
+                        const encodedPath = filePath.split('/').map(encodeURIComponent).join('/');
+                        return {
+                            id: fileName,
+                            title: formatCleanTitle(fileName),
+                            src: `${GITHUB_PAGES_URL}${encodedPath}`,
+                            isLocal: false
+                        };
+                    });
+                    currentIndex = 0;
+                    playlistHeaderTitle.textContent = `KOLEKSI SUNO (OFFLINE) • ${playlist.length} LAGU`;
+                    loadSong(currentIndex);
+                } else {
+                    playlistHeaderTitle.textContent = "KOLEKSI SUNO • GAGAL MUAT";
+                    playlistView.innerHTML = '<li class="empty-msg">Gagal memuat dari GitHub. Cek koneksi internet kamu.</li>';
+                    songTitle.textContent = "Gagal Memuat Lagu";
+                }
             }
         }
 
-        btnLoadSuno.addEventListener('click', loadSunoList);
+        btnLoadSuno.addEventListener('click', () => loadSunoList(false));
 
         // Pilih file audio lokal dari HP
         fileInput.addEventListener('change', (e) => {
@@ -676,6 +733,7 @@
             if (audioFiles.length === 0) return;
 
             playlist = audioFiles.map(file => ({
+                id: file.name,
                 title: formatCleanTitle(file.name),
                 file: file,
                 isLocal: true
@@ -688,11 +746,11 @@
             playAudio();
         });
 
-        // Fungsi Share ke WhatsApp (Buka di Aplikasi Vintage Tape)
-        function shareToWhatsApp(item, index) {
+        // Fungsi Share ke WhatsApp (Link stabil menggunakan ID nama file)
+        function shareToWhatsApp(item) {
             let text = `🎵 Dengerin lagu *"${item.title}"* di 60s Vintage Tape Player!`;
             if (!item.isLocal) {
-                const appUrl = `${window.location.origin}${window.location.pathname}?lagu=${index}`;
+                const appUrl = `${window.location.origin}${window.location.pathname}?lagu=${encodeURIComponent(item.id)}`;
                 text += `\n\nPutar di sini:\n${appUrl}`;
             }
             const waUrl = `https://wa.me/?text=${encodeURIComponent(text)}`;
@@ -706,9 +764,14 @@
                 return;
             }
 
+            let activeLi = null;
+
             playlist.forEach((item, index) => {
                 const li = document.createElement('li');
-                if (index === currentIndex) li.classList.add('playing');
+                if (index === currentIndex) {
+                    li.classList.add('playing');
+                    activeLi = li;
+                }
 
                 const nameSpan = document.createElement('span');
                 nameSpan.className = 'song-name';
@@ -720,7 +783,7 @@
                 waBtn.title = 'Bagikan ke WhatsApp';
                 waBtn.addEventListener('click', (e) => {
                     e.stopPropagation();
-                    shareToWhatsApp(item, index);
+                    shareToWhatsApp(item);
                 });
 
                 li.appendChild(nameSpan);
@@ -733,6 +796,38 @@
                 });
 
                 playlistView.appendChild(li);
+            });
+
+            // Auto-scroll playlist ke lagu yang sedang aktif
+            if (activeLi) {
+                requestAnimationFrame(() => {
+                    activeLi.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+                });
+            }
+        }
+
+        // Update Metadata Layar Kunci & Notifikasi HP (Media Session API)
+        function updateMediaSession(item) {
+            if (!('mediaSession' in navigator) || !item) return;
+            navigator.mediaSession.metadata = new MediaMetadata({
+                title: item.title,
+                artist: 'fatur62',
+                album: '60s Vintage Tape Player',
+                artwork: [
+                    { src: 'icon-512.jpg', sizes: '512x512', type: 'image/jpeg' }
+                ]
+            });
+        }
+
+        if ('mediaSession' in navigator) {
+            navigator.mediaSession.setActionHandler('play', () => playAudio());
+            navigator.mediaSession.setActionHandler('pause', () => pauseAudio());
+            navigator.mediaSession.setActionHandler('previoustrack', () => btnPrev.click());
+            navigator.mediaSession.setActionHandler('nexttrack', () => btnNext.click());
+            navigator.mediaSession.setActionHandler('seekto', (details) => {
+                if (details.seekTime != null && audio.duration) {
+                    audio.currentTime = details.seekTime;
+                }
             });
         }
 
@@ -755,11 +850,14 @@
                 audio.src = item.src;
             }
 
-            songTitle.textContent = `🎵 Saiki Lagi Disetel: ${item.title}`;
+            const titleText = `🎵 Saiki Lagi Disetel: ${item.title}`;
+            songTitle.textContent = titleText;
+            const marqueeDuration = Math.max(10, titleText.length * 0.28);
             songTitle.style.animation = 'none';
             songTitle.offsetHeight;
-            songTitle.style.animation = 'marquee 12s linear infinite';
+            songTitle.style.animation = `marquee ${marqueeDuration}s linear infinite`;
 
+            updateMediaSession(item);
             renderPlaylist();
         }
 
@@ -782,21 +880,33 @@
                 audioCtx.resume();
             }
 
-            audio.play().then(() => {
-                leftReel.classList.add('spinning');
-                rightReel.classList.add('spinning');
-                btnPlay.classList.add('active');
-                btnPause.classList.remove('active');
-            }).catch(err => console.log(err));
+            audio.play().catch(err => console.log(err));
         }
 
         function pauseAudio() {
             audio.pause();
+        }
+
+        // Sinkronisasi UI & Hemat Baterai saat Play / Pause (termasuk dari kontrol layar kunci)
+        audio.addEventListener('play', () => {
+            leftReel.style.transform = '';
+            rightReel.style.transform = '';
+            leftReel.classList.add('spinning');
+            rightReel.classList.add('spinning');
+            btnPlay.classList.add('active');
+            btnPause.classList.remove('active');
+            if ('mediaSession' in navigator) navigator.mediaSession.playbackState = 'playing';
+            startAudioVisuals();
+        });
+
+        audio.addEventListener('pause', () => {
             leftReel.classList.remove('spinning');
             rightReel.classList.remove('spinning');
             btnPlay.classList.remove('active');
             btnPause.classList.add('active');
-        }
+            if ('mediaSession' in navigator) navigator.mediaSession.playbackState = 'paused';
+            stopAudioVisuals();
+        });
 
         btnPlay.addEventListener('click', playAudio);
         btnPause.addEventListener('click', pauseAudio);
@@ -818,7 +928,7 @@
         audio.addEventListener('timeupdate', () => {
             if (audio.duration) {
                 const progress = (audio.currentTime / audio.duration);
-                dialNeedle.style.left = `${progress * 100}%`;
+                dialNeedle.style.left = `clamp(0px, calc(${progress * 100}% - 1.5px), calc(100% - 3px))`;
             }
         });
 
@@ -829,7 +939,10 @@
             audio.currentTime = (clickX / rect.width) * audio.duration;
         });
 
-        audio.addEventListener('ended', () => btnNext.click());
+        audio.addEventListener('ended', () => {
+            stopAudioVisuals();
+            btnNext.click();
+        });
 
         // Web Audio API: Mini-Mastering (Jernih + Kencang Anti-Pecah)
         function initWebAudio() {
@@ -882,8 +995,6 @@
                 gainNode.connect(compressor);
                 compressor.connect(analyser);
                 analyser.connect(audioCtx.destination);
-
-                renderAudioVisuals();
             } catch (e) {
                 console.log("Audio Engine Ready");
             }
@@ -914,12 +1025,25 @@
             btnBass.classList.toggle('active', isBassOn);
         });
 
-        // Render Gerakan Jarum VU Meter Mengikuti Amplitude Lagu
+        // Kontrol Loop Visual VU Meter (Berjalan hanya saat lagu diputar untuk hemat baterai)
+        function startAudioVisuals() {
+            if (!animationId) {
+                renderAudioVisuals();
+            }
+        }
+
+        function stopAudioVisuals() {
+            if (animationId) {
+                cancelAnimationFrame(animationId);
+                animationId = null;
+            }
+            vuNeedle.style.transform = 'rotate(-32deg)';
+            radioLight.style.opacity = '0.3';
+        }
+
         function renderAudioVisuals() {
-            requestAnimationFrame(renderAudioVisuals);
-            if (!analyser || audio.paused) {
-                vuNeedle.style.transform = 'rotate(-32deg)';
-                radioLight.style.opacity = '0.3';
+            if (!analyser || audio.paused || audio.ended) {
+                stopAudioVisuals();
                 return;
             }
 
@@ -935,9 +1059,11 @@
 
             let glowIntensity = 0.3 + (avg / 255) * 0.7;
             radioLight.style.opacity = glowIntensity.toString();
+
+            animationId = requestAnimationFrame(renderAudioVisuals);
         }
 
-        // Drag Reels untuk geser durasi lagu
+        // Drag Reels untuk geser durasi lagu (mulus baik saat pause maupun play)
         let startX = 0;
         let isDragging = false;
 
@@ -945,6 +1071,9 @@
             if (!audio.src) return;
             isDragging = true;
             startX = e.clientX;
+            reelsArea.style.cursor = 'grabbing';
+            leftReel.classList.remove('spinning');
+            rightReel.classList.remove('spinning');
         });
 
         window.addEventListener('pointermove', (e) => {
@@ -953,11 +1082,25 @@
             audio.currentTime = Math.max(0, Math.min(audio.duration, audio.currentTime + deltaX * 0.05));
             startX = e.clientX;
 
-            leftReel.style.transform = `rotate(${audio.currentTime * 50}deg)`;
-            rightReel.style.transform = `rotate(${audio.currentTime * 50}deg)`;
+            const rot = `rotate(${audio.currentTime * 50}deg)`;
+            leftReel.style.transform = rot;
+            rightReel.style.transform = rot;
         });
 
-        window.addEventListener('pointerup', () => { isDragging = false; });
+        function stopDragging() {
+            if (!isDragging) return;
+            isDragging = false;
+            reelsArea.style.cursor = 'grab';
+            if (!audio.paused) {
+                leftReel.style.transform = '';
+                rightReel.style.transform = '';
+                leftReel.classList.add('spinning');
+                rightReel.classList.add('spinning');
+            }
+        }
+
+        window.addEventListener('pointerup', stopDragging);
+        window.addEventListener('pointercancel', stopDragging);
 
         // Jalankan penarik lagu GitHub otomatis saat halaman dibuka
         loadSunoList();
