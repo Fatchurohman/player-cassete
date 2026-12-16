@@ -625,12 +625,12 @@
             <div class="card-header">
                 <div class="card-title" id="playlistHeaderTitle">KOLEKSI SUNO • MEMUAT...</div>
                 <div class="card-actions">
-                    <button id="btnRefreshSuno" class="btn-suno-reset" title="Segarkan daftar lagu terbaru dari GitHub">🔄 SYNC</button>
+                    <button id="btnRefreshSuno" class="btn-suno-reset" title="Segarkan daftar lagu terbaru dari 2 Repo GitHub">🔄 SYNC</button>
                     <button id="btnLoadSuno" class="btn-suno-reset" style="display: none;">↩ LAGU SUNO</button>
                 </div>
             </div>
             <ul id="playlistView" class="playlist-list">
-                <li class="empty-msg">Sedang mengambil daftar lagu dari GitHub...</li>
+                <li class="empty-msg">Sedang mengambil daftar lagu dari 2 Repo GitHub...</li>
             </ul>
         </div>
     </div>
@@ -641,12 +641,14 @@
 
     <script>
         // ==========================================================
-        // 🎵 KONFIGURASI REPOSITORY GITHUB LAGU SUNO
+        // 🎵 KONFIGURASI 2 REPOSITORY GITHUB LAGU SUNO
+        // (Urutan atas = tampil paling atas di playlist)
         // ==========================================================
-        const GITHUB_USER = 'fatchurohman';
-        const GITHUB_REPO = 'lagu-suno-kreasiku';
-        const GITHUB_PAGES_URL = `https://${GITHUB_USER}.github.io/${GITHUB_REPO}/`;
-        const CACHE_KEY = `suno_playlist_${GITHUB_USER}_${GITHUB_REPO}_v2`;
+        const GITHUB_SOURCES = [
+            { user: 'fatchurohman', repo: 'lagu-suno-kreasiku2' },
+            { user: 'fatchurohman', repo: 'lagu-suno-kreasiku' }
+        ];
+        const CACHE_KEY = 'suno_playlist_2repo_fatchurohman_v3';
         const CACHE_TTL = 15 * 60 * 1000; // Simpan cache 15 menit (hemat kuota API)
 
         const audio = document.getElementById('audioEngine');
@@ -755,24 +757,50 @@
             return name.replace(/\b\w/g, c => c.toUpperCase());
         }
 
-        // Ubah daftar path file menjadi playlist unik (anti-dobel)
-        function buildUniquePlaylist(audioFiles) {
+        // Ambil daftar file audio dari 1 repo GitHub
+        async function fetchRepoAudioFiles(source, fetchOpts) {
+            let treeRes = await fetch(
+                `https://api.github.com/repos/${source.user}/${source.repo}/git/trees/main?recursive=1`,
+                fetchOpts
+            );
+            if (!treeRes.ok && treeRes.status === 404) {
+                treeRes = await fetch(
+                    `https://api.github.com/repos/${source.user}/${source.repo}/git/trees/master?recursive=1`,
+                    fetchOpts
+                );
+            }
+            if (!treeRes.ok) throw new Error(`${source.repo}: HTTP ${treeRes.status}`);
+
+            const treeData = await treeRes.json();
+            return (treeData.tree || [])
+                .filter(item => item.type === 'blob' && /\.(mp3|m4a|wav|ogg|flac|aac|opus)$/i.test(item.path))
+                .map(item => ({
+                    user: source.user,
+                    repo: source.repo,
+                    path: item.path
+                }))
+                .reverse();
+        }
+
+        // Gabungkan 2 repo menjadi playlist unik (anti-dobel lintas repo & folder)
+        function buildUniquePlaylist(audioEntries) {
             const seenKeys = new Set();
             const result = [];
 
-            for (const filePath of audioFiles) {
-                const fileName = filePath.split('/').pop();
+            for (const entry of audioEntries) {
+                const fileName = entry.path.split('/').pop();
                 const cleanTitle = formatCleanTitle(fileName);
                 const dedupeKey = cleanTitle.toLowerCase();
 
                 if (seenKeys.has(dedupeKey)) continue;
                 seenKeys.add(dedupeKey);
 
-                const encodedPath = filePath.split('/').map(encodeURIComponent).join('/');
+                const encodedPath = entry.path.split('/').map(encodeURIComponent).join('/');
                 result.push({
                     id: fileName,
                     title: cleanTitle,
-                    src: `${GITHUB_PAGES_URL}${encodedPath}`,
+                    src: `https://${entry.user}.github.io/${entry.repo}/${encodedPath}`,
+                    repo: entry.repo,
                     isLocal: false
                 });
             }
@@ -780,14 +808,14 @@
             return result;
         }
 
-        // Ambil daftar lagu dari GitHub (Urutan Asli Dibalik + Anti-Dobel + Cache Fresh)
+        // Ambil & gabungkan daftar lagu dari 2 repo GitHub
         async function loadSunoList(forceRefresh = false) {
             playlistHeaderTitle.textContent = "KOLEKSI SUNO • MEMUAT...";
             btnLoadSuno.style.display = "none";
             btnRefreshSuno.style.display = "inline-block";
             btnRefreshSuno.disabled = true;
             btnRefreshSuno.textContent = "⏳ ...";
-            playlistView.innerHTML = '<li class="empty-msg">Sedang mengambil daftar lagu dari GitHub...</li>';
+            playlistView.innerHTML = '<li class="empty-msg">Sedang mengambil daftar lagu dari 2 Repo GitHub...</li>';
 
             let cachedData = null;
             try {
@@ -798,41 +826,51 @@
             }
 
             try {
-                let audioFiles = null;
+                let audioEntries = null;
 
                 // Pakai cache jika belum kedaluwarsa (15 menit) dan bukan force refresh
                 if (!forceRefresh && cachedData && (Date.now() - cachedData.timestamp < CACHE_TTL)) {
-                    audioFiles = cachedData.files;
+                    audioEntries = cachedData.files;
                 } else {
                     const fetchOpts = forceRefresh ? { cache: 'no-store' } : {};
-                    let treeRes = await fetch(`https://api.github.com/repos/${GITHUB_USER}/${GITHUB_REPO}/git/trees/main?recursive=1`, fetchOpts);
-                    if (!treeRes.ok && treeRes.status === 404) {
-                        treeRes = await fetch(`https://api.github.com/repos/${GITHUB_USER}/${GITHUB_REPO}/git/trees/master?recursive=1`, fetchOpts);
-                    }
-                    if (!treeRes.ok) throw new Error(`HTTP ${treeRes.status}`);
+                    const results = await Promise.allSettled(
+                        GITHUB_SOURCES.map(src => fetchRepoAudioFiles(src, fetchOpts))
+                    );
 
-                    const treeData = await treeRes.json();
-                    audioFiles = (treeData.tree || [])
-                        .filter(item => item.type === 'blob' && /\.(mp3|m4a|wav|ogg|flac|aac|opus)$/i.test(item.path))
-                        .map(item => item.path)
-                        .reverse(); // Urutan asli GitHub dibalik
+                    const combined = [];
+                    let successCount = 0;
+
+                    for (const res of results) {
+                        if (res.status === 'fulfilled') {
+                            successCount++;
+                            combined.push(...res.value);
+                        } else {
+                            console.warn('Repo gagal dimuat:', res.reason);
+                        }
+                    }
+
+                    if (successCount === 0) {
+                        throw new Error('Semua repository gagal dimuat');
+                    }
+
+                    audioEntries = combined;
 
                     try {
                         localStorage.setItem(CACHE_KEY, JSON.stringify({
                             timestamp: Date.now(),
-                            files: audioFiles
+                            files: audioEntries
                         }));
                     } catch (e) { /* Abaikan jika storage penuh */ }
                 }
 
-                if (!audioFiles || audioFiles.length === 0) {
+                if (!audioEntries || audioEntries.length === 0) {
                     playlistHeaderTitle.textContent = "KOLEKSI SUNO • KOSONG";
                     playlistView.innerHTML = '<li class="empty-msg">Tidak ditemukan file audio di repo GitHub tersebut.</li>';
                     setMarqueeText("Belum Ada Lagu");
                     return;
                 }
 
-                playlist = buildUniquePlaylist(audioFiles);
+                playlist = buildUniquePlaylist(audioEntries);
 
                 // Cek parameter link share WA (?lagu=...)
                 const params = new URLSearchParams(window.location.search);
@@ -1282,7 +1320,7 @@
         window.addEventListener('pointerup', stopDragging);
         window.addEventListener('pointercancel', stopDragging);
 
-        // Jalankan penarik lagu GitHub otomatis saat halaman dibuka
+        // Jalankan penarik lagu dari 2 repo GitHub saat halaman dibuka
         loadSunoList();
 
         // Daftarkan Service Worker untuk PWA
