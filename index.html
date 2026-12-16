@@ -8,11 +8,11 @@
     <link rel="manifest" href="manifest.json">
     <meta name="theme-color" content="#7a4623">
 
-    <!-- Preview WhatsApp / Media Sosial -->
+    <!-- Preview WhatsApp / Media Sosial (Sesuaikan URL repo jika aplikasi di-host di repo berbeda) -->
     <meta property="og:title" content="60s Vintage Tape Player - fatur62">
     <meta property="og:description" content="Dengarkan koleksi lagu Suno kreasiku dengan pemutar kaset jadul!">
     <meta property="og:type" content="website">
-    <meta property="og:image" content="icon-512.jpg">
+    <meta property="og:image" content="https://fatchurohman.github.io/lagu-suno-kreasiku/icon-512.jpg">
 
     <style>
         * {
@@ -95,7 +95,9 @@
             display: flex;
             justify-content: space-between;
             align-items: center;
-            font-size: 11px;
+            flex-wrap: wrap;
+            gap: 4px;
+            font-size: 10.5px;
             color: #ffd89b;
             margin-bottom: 12px;
             border-bottom: 1px dashed rgba(255, 216, 155, 0.3);
@@ -105,6 +107,44 @@
         }
 
         .brand-tag { color: #f1c40f; }
+
+        .top-bar-right {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            margin-left: auto;
+        }
+
+        /* Tombol Install PWA Kuningan/Emas Klasik */
+        .install-btn {
+            display: none;
+            align-items: center;
+            gap: 3px;
+            background: linear-gradient(to bottom, #ffe082 0%, #d4af37 55%, #8f6806 100%);
+            color: #1c0902;
+            border: 1px solid #fff3c4;
+            border-radius: 10px;
+            padding: 2px 8px;
+            font-size: 9.5px;
+            font-weight: 900;
+            font-family: 'Courier New', monospace;
+            letter-spacing: 0.4px;
+            cursor: pointer;
+            box-shadow:
+                0 2px 4px rgba(0, 0, 0, 0.75),
+                0 0 8px rgba(255, 216, 107, 0.4);
+            transition: transform 0.1s ease, filter 0.15s ease;
+        }
+
+        .install-btn:hover {
+            filter: brightness(1.08);
+        }
+
+        .install-btn:active {
+            transform: translateY(1px);
+            box-shadow: 0 1px 2px rgba(0, 0, 0, 0.85);
+        }
+
         .dev-tag {
             background: #b8860b;
             color: #fff;
@@ -143,6 +183,25 @@
         }
 
         .dial-scale .khz { color: #d99b00; margin-top: 3px; }
+
+        /* Penunjuk Durasi Retro di Pojok Kanan Bawah Dial */
+        .time-readout {
+            position: absolute;
+            right: 6px;
+            bottom: 4px;
+            font-family: 'Courier New', monospace;
+            font-size: 10px;
+            font-weight: bold;
+            letter-spacing: 0.5px;
+            color: #ffd86b;
+            text-shadow: 0 0 6px rgba(255, 180, 40, 0.85);
+            background: rgba(18, 10, 2, 0.72);
+            border: 1px solid rgba(212, 175, 55, 0.3);
+            padding: 1px 5px;
+            border-radius: 3px;
+            pointer-events: none;
+            z-index: 3;
+        }
 
         .dial-needle {
             position: absolute;
@@ -241,7 +300,7 @@
             z-index: 4;
         }
 
-        /* === MEMANGGIL GAMBAR kaset.png TRANSPARAN === */
+        /* === KASET TRANSPARAN PRESISI (RASIO TERKUNCI KE GAMBAR) === */
         .cassette-deck {
             flex: 1;
             min-width: 0;
@@ -251,46 +310,67 @@
             border-radius: 8px;
             padding: 4px;
             box-shadow: inset 0 0 12px #000;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
         }
 
         .real-cassette-frame {
-            width: 100%;
-            height: 100%;
-            background-image: url('kaset.png');
-            background-size: contain;
-            background-repeat: no-repeat;
-            background-position: center;
             position: relative;
+            display: inline-block;
+            line-height: 0;
+            max-width: 100%;
+            max-height: 100%;
             cursor: grab;
             touch-action: none;
         }
 
-        /* Gerigi Putar Tengah di Lubang Kaset Transparan */
+        .cassette-img {
+            display: block;
+            width: auto;
+            height: auto;
+            max-width: 100%;
+            max-height: 119px;
+            pointer-events: none;
+            position: relative;
+            z-index: 1;
+        }
+
+        /* Posisi Gerigi Terikat Persentase Asli Gambar kaset.png */
         .hub-overlay {
             position: absolute;
-            width: 28px;
-            height: 28px;
+            width: 14.5%;
+            aspect-ratio: 1 / 1;
             top: 48%;
-            margin-top: -14px;
+            transform: translate(-50%, -50%);
             z-index: 2;
+        }
+
+        .left-hub-pos { left: 34.5%; }
+        .right-hub-pos { left: 65.5%; }
+
+        .hub-wheel {
+            width: 100%;
+            height: 100%;
             border-radius: 50%;
             background: #e0e0e0;
             border: 2px solid #888;
+            position: relative;
         }
-
-        .left-hub-pos { left: 34.5%; margin-left: -14px; }
-        .right-hub-pos { left: 65.5%; margin-left: -14px; }
 
         .spoke {
             position: absolute;
-            top: 50%; left: 50%;
-            width: 22px; height: 3px;
+            top: 50%;
+            left: 50%;
+            width: 78%;
+            height: 2.5px;
             background: #222;
-            margin-top: -1.5px; margin-left: -11px;
+            border-radius: 1px;
         }
-        .spoke.s1 { transform: rotate(0deg); }
-        .spoke.s2 { transform: rotate(60deg); }
-        .spoke.s3 { transform: rotate(120deg); }
+        .spoke.s1 { transform: translate(-50%, -50%) rotate(0deg); }
+        .spoke.s2 { transform: translate(-50%, -50%) rotate(60deg); }
+        .spoke.s3 { transform: translate(-50%, -50%) rotate(120deg); }
 
         .spinning { animation: spinHub 2.5s linear infinite; }
         @keyframes spinHub { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
@@ -372,6 +452,7 @@
             display: flex;
             justify-content: space-between;
             align-items: center;
+            gap: 6px;
             padding-bottom: 6px;
             margin-bottom: 6px;
             border-bottom: 1px solid rgba(212, 175, 55, 0.35);
@@ -385,6 +466,13 @@
             font-family: 'Courier New', monospace;
         }
 
+        .card-actions {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            flex-shrink: 0;
+        }
+
         .btn-suno-reset {
             background: linear-gradient(to bottom, #b8860b, #7a5704);
             color: #fff;
@@ -394,6 +482,11 @@
             font-weight: bold;
             padding: 2px 6px;
             cursor: pointer;
+        }
+
+        .btn-suno-reset:disabled {
+            opacity: 0.6;
+            cursor: wait;
         }
 
         .playlist-list { list-style: none; }
@@ -459,18 +552,22 @@
     </div>
 
     <div class="vintage-player">
-        <!-- Status Bar -->
+        <!-- Status Bar + Tombol Install App Retro -->
         <div class="top-bar">
             <span class="brand-tag">✦ ANALOG AUDIO SYSTEM ✦</span>
-            <span class="dev-tag">DEV: <i>fatur62</i></span>
+            <div class="top-bar-right">
+                <button id="btnInstallApp" class="install-btn" title="Pasang aplikasi ke layar utama HP">📲 INSTALL</button>
+                <span class="dev-tag">DEV: <i>fatur62</i></span>
+            </div>
         </div>
 
-        <!-- Radio Display (Seekbar) -->
+        <!-- Radio Display (Seekbar + Durasi Retro) -->
         <div class="radio-display" id="freqDisplay">
             <div class="dial-scale">
                 <span class="mhz">FM 88..90..94..98..102..108 MHz</span>
                 <div class="khz">AM 550..700..900..1200..1600 kHz</div>
             </div>
+            <div class="time-readout" id="timeDisplay">00:00 / 00:00</div>
             <div class="dial-needle" id="dialNeedle"></div>
             <div class="radio-light" id="radioLight"></div>
         </div>
@@ -502,16 +599,22 @@
             <!-- Frame Kaset Transparan PNG -->
             <div class="cassette-deck">
                 <div class="real-cassette-frame" id="reelsArea">
-                    <div class="hub-overlay left-hub-pos" id="leftReel">
-                        <div class="spoke s1"></div>
-                        <div class="spoke s2"></div>
-                        <div class="spoke s3"></div>
+                    <img src="kaset.png" alt="Kaset 60an" class="cassette-img" draggable="false">
+
+                    <div class="hub-overlay left-hub-pos">
+                        <div class="hub-wheel" id="leftReel">
+                            <div class="spoke s1"></div>
+                            <div class="spoke s2"></div>
+                            <div class="spoke s3"></div>
+                        </div>
                     </div>
 
-                    <div class="hub-overlay right-hub-pos" id="rightReel">
-                        <div class="spoke s1"></div>
-                        <div class="spoke s2"></div>
-                        <div class="spoke s3"></div>
+                    <div class="hub-overlay right-hub-pos">
+                        <div class="hub-wheel" id="rightReel">
+                            <div class="spoke s1"></div>
+                            <div class="spoke s2"></div>
+                            <div class="spoke s3"></div>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -551,7 +654,10 @@
         <div class="playlist-card">
             <div class="card-header">
                 <div class="card-title" id="playlistHeaderTitle">KOLEKSI SUNO • MEMUAT...</div>
-                <button id="btnLoadSuno" class="btn-suno-reset" style="display: none;">↩ LAGU SUNO</button>
+                <div class="card-actions">
+                    <button id="btnRefreshSuno" class="btn-suno-reset" title="Segarkan daftar lagu terbaru dari GitHub">🔄 SYNC</button>
+                    <button id="btnLoadSuno" class="btn-suno-reset" style="display: none;">↩ LAGU SUNO</button>
+                </div>
             </div>
             <ul id="playlistView" class="playlist-list">
                 <li class="empty-msg">Sedang mengambil daftar lagu dari GitHub...</li>
@@ -576,9 +682,12 @@
         const audio = document.getElementById('audioEngine');
         const fileInput = document.getElementById('fileInput');
         const songTitle = document.getElementById('songTitle');
+        const timeDisplay = document.getElementById('timeDisplay');
         const playlistView = document.getElementById('playlistView');
         const playlistHeaderTitle = document.getElementById('playlistHeaderTitle');
+        const btnRefreshSuno = document.getElementById('btnRefreshSuno');
         const btnLoadSuno = document.getElementById('btnLoadSuno');
+        const btnInstallApp = document.getElementById('btnInstallApp');
         const dialNeedle = document.getElementById('dialNeedle');
         const vuNeedle = document.getElementById('vuNeedle');
         const leftReel = document.getElementById('leftReel');
@@ -598,7 +707,6 @@
         let playlist = [];
         let currentIndex = 0;
         let currentBlobUrl = null;
-        let retriedWithoutCors = false;
         let animationId = null;
 
         // Web Audio API Nodes (Mini-Mastering)
@@ -606,6 +714,67 @@
         let isBoostOn = true;   // Otomatis ON (Lebih kencang + aman compressor)
         let isClearOn = true;   // Otomatis ON (Lebih jernih & bening)
         let isBassOn = false;
+
+        // ==========================================================
+        // 📲 PWA INSTALL PROMPT (TOMBOL INSTALL APP RETRO)
+        // ==========================================================
+        let deferredInstallPrompt = null;
+        const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+
+        window.addEventListener('beforeinstallprompt', (e) => {
+            e.preventDefault();
+            deferredInstallPrompt = e;
+            if (!isStandalone && btnInstallApp) {
+                btnInstallApp.style.display = 'inline-flex';
+            }
+        });
+
+        if (btnInstallApp) {
+            btnInstallApp.addEventListener('click', async () => {
+                if (!deferredInstallPrompt) return;
+                btnInstallApp.disabled = true;
+                try {
+                    deferredInstallPrompt.prompt();
+                    await deferredInstallPrompt.userChoice;
+                } catch (err) {
+                    console.log('Install prompt dibatalkan:', err);
+                } finally {
+                    deferredInstallPrompt = null;
+                    btnInstallApp.disabled = false;
+                    btnInstallApp.style.display = 'none';
+                }
+            });
+        }
+
+        window.addEventListener('appinstalled', () => {
+            deferredInstallPrompt = null;
+            if (btnInstallApp) {
+                btnInstallApp.style.display = 'none';
+            }
+        });
+
+        // Format durasi mm:ss
+        function formatTime(seconds) {
+            if (!isFinite(seconds) || seconds < 0) return '00:00';
+            const mins = Math.floor(seconds / 60);
+            const secs = Math.floor(seconds % 60);
+            return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+        }
+
+        function updateTimeUI() {
+            const cur = formatTime(audio.currentTime);
+            const dur = formatTime(audio.duration);
+            timeDisplay.textContent = `${cur} / ${dur}`;
+        }
+
+        // Update teks running text dengan durasi animasi proporsional
+        function setMarqueeText(text) {
+            songTitle.textContent = text;
+            const marqueeDuration = Math.max(10, text.length * 0.28);
+            songTitle.style.animation = 'none';
+            songTitle.offsetHeight;
+            songTitle.style.animation = `marquee ${marqueeDuration}s linear infinite`;
+        }
 
         // Fungsi pembersih judul lagu (buang ekstensi & angka panjang di depan)
         function formatCleanTitle(rawFileName) {
@@ -616,10 +785,13 @@
             return name.replace(/\b\w/g, c => c.toUpperCase());
         }
 
-        // Ambil daftar lagu dari GitHub (dengan Cache + Urutan Dibalik: Terbaru di Atas)
+        // Ambil daftar lagu dari GitHub (dengan Cache + Natural Sort Dibalik)
         async function loadSunoList(forceRefresh = false) {
             playlistHeaderTitle.textContent = "KOLEKSI SUNO • MEMUAT...";
             btnLoadSuno.style.display = "none";
+            btnRefreshSuno.style.display = "inline-block";
+            btnRefreshSuno.disabled = true;
+            btnRefreshSuno.textContent = "⏳ ...";
             playlistView.innerHTML = '<li class="empty-msg">Sedang mengambil daftar lagu dari GitHub...</li>';
 
             let cachedData = null;
@@ -633,11 +805,10 @@
             try {
                 let audioFiles = null;
 
-                // Pakai cache jika belum kedaluwarsa (15 menit)
+                // Pakai cache jika belum kedaluwarsa (15 menit) dan bukan force refresh
                 if (!forceRefresh && cachedData && (Date.now() - cachedData.timestamp < CACHE_TTL)) {
                     audioFiles = cachedData.files;
                 } else {
-                    // Langsung tembak branch 'main' (hemat 1 request API), fallback ke 'master' jika perlu
                     let treeRes = await fetch(`https://api.github.com/repos/${GITHUB_USER}/${GITHUB_REPO}/git/trees/main?recursive=1`);
                     if (!treeRes.ok && treeRes.status === 404) {
                         treeRes = await fetch(`https://api.github.com/repos/${GITHUB_USER}/${GITHUB_REPO}/git/trees/master?recursive=1`);
@@ -648,7 +819,8 @@
                     audioFiles = (treeData.tree || [])
                         .filter(item => item.type === 'blob' && /\.(mp3|m4a|wav|ogg|flac)$/i.test(item.path))
                         .map(item => item.path)
-                        .reverse(); // Dibalik: lagu terbaru berada di posisi paling atas
+                        .sort((a, b) => a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' }))
+                        .reverse(); // Nomor/nama terbesar di atas
 
                     try {
                         localStorage.setItem(CACHE_KEY, JSON.stringify({
@@ -661,7 +833,7 @@
                 if (!audioFiles || audioFiles.length === 0) {
                     playlistHeaderTitle.textContent = "KOLEKSI SUNO • KOSONG";
                     playlistView.innerHTML = '<li class="empty-msg">Tidak ditemukan file audio di repo GitHub tersebut.</li>';
-                    songTitle.textContent = "Belum Ada Lagu";
+                    setMarqueeText("Belum Ada Lagu");
                     return;
                 }
 
@@ -679,7 +851,7 @@
                     };
                 });
 
-                // Cek parameter link share WA (?lagu=...) — mendukung nama file maupun nomor urut lama
+                // Cek parameter link share WA (?lagu=...)
                 const params = new URLSearchParams(window.location.search);
                 const laguParam = params.get('lagu');
                 let targetIndex = 0;
@@ -701,7 +873,6 @@
                 loadSong(currentIndex);
             } catch (err) {
                 console.error(err);
-                // Fallback ke cache lama jika limit API tercapai atau offline
                 if (cachedData && cachedData.files && cachedData.files.length > 0) {
                     playlist = cachedData.files.map(filePath => {
                         const fileName = filePath.split('/').pop();
@@ -719,17 +890,22 @@
                 } else {
                     playlistHeaderTitle.textContent = "KOLEKSI SUNO • GAGAL MUAT";
                     playlistView.innerHTML = '<li class="empty-msg">Gagal memuat dari GitHub. Cek koneksi internet kamu.</li>';
-                    songTitle.textContent = "Gagal Memuat Lagu";
+                    setMarqueeText("Gagal Memuat Lagu");
                 }
+            } finally {
+                btnRefreshSuno.disabled = false;
+                btnRefreshSuno.textContent = "🔄 SYNC";
             }
         }
 
+        btnRefreshSuno.addEventListener('click', () => loadSunoList(true));
         btnLoadSuno.addEventListener('click', () => loadSunoList(false));
 
         // Pilih file audio lokal dari HP
         fileInput.addEventListener('change', (e) => {
             const files = Array.from(e.target.files);
             const audioFiles = files.filter(f => f.type.startsWith('audio/') || f.name.match(/\.(mp3|m4a|wav|ogg|flac)$/i));
+            e.target.value = ''; // Reset input agar file yang sama bisa dipilih ulang kapan saja
             if (audioFiles.length === 0) return;
 
             playlist = audioFiles.map(file => ({
@@ -740,7 +916,8 @@
             }));
 
             currentIndex = 0;
-            playlistHeaderTitle.textContent = "MEMORI LOKAL • DAFTAR LAGU";
+            playlistHeaderTitle.textContent = `MEMORI LOKAL • ${playlist.length} LAGU`;
+            btnRefreshSuno.style.display = "none";
             btnLoadSuno.style.display = "inline-block";
             loadSong(currentIndex);
             playAudio();
@@ -798,7 +975,6 @@
                 playlistView.appendChild(li);
             });
 
-            // Auto-scroll playlist ke lagu yang sedang aktif
             if (activeLi) {
                 requestAnimationFrame(() => {
                     activeLi.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
@@ -806,17 +982,32 @@
             }
         }
 
-        // Update Metadata Layar Kunci & Notifikasi HP (Media Session API)
+        // Update Metadata & Progress Layar Kunci HP (Media Session API)
         function updateMediaSession(item) {
             if (!('mediaSession' in navigator) || !item) return;
+            const artworkUrl = new URL('icon-512.jpg', window.location.href).href;
             navigator.mediaSession.metadata = new MediaMetadata({
                 title: item.title,
                 artist: 'fatur62',
                 album: '60s Vintage Tape Player',
                 artwork: [
-                    { src: 'icon-512.jpg', sizes: '512x512', type: 'image/jpeg' }
+                    { src: artworkUrl, sizes: '512x512', type: 'image/jpeg' }
                 ]
             });
+        }
+
+        function updatePositionState() {
+            if ('mediaSession' in navigator && 'setPositionState' in navigator.mediaSession) {
+                if (audio.duration && isFinite(audio.duration) && audio.duration > 0) {
+                    try {
+                        navigator.mediaSession.setPositionState({
+                            duration: audio.duration,
+                            playbackRate: audio.playbackRate || 1,
+                            position: Math.min(audio.currentTime, audio.duration)
+                        });
+                    } catch (e) { /* Abaikan jika browser belum mendukung penuh */ }
+                }
+            }
         }
 
         if ('mediaSession' in navigator) {
@@ -825,8 +1016,10 @@
             navigator.mediaSession.setActionHandler('previoustrack', () => btnPrev.click());
             navigator.mediaSession.setActionHandler('nexttrack', () => btnNext.click());
             navigator.mediaSession.setActionHandler('seekto', (details) => {
-                if (details.seekTime != null && audio.duration) {
-                    audio.currentTime = details.seekTime;
+                if (details.seekTime != null && isFinite(audio.duration)) {
+                    audio.currentTime = Math.max(0, Math.min(audio.duration, details.seekTime));
+                    updateTimeUI();
+                    updatePositionState();
                 }
             });
         }
@@ -840,8 +1033,9 @@
                 currentBlobUrl = null;
             }
 
-            retriedWithoutCors = false;
             audio.crossOrigin = "anonymous";
+            dialNeedle.style.left = '0px';
+            timeDisplay.textContent = '00:00 / 00:00';
 
             if (item.isLocal) {
                 currentBlobUrl = URL.createObjectURL(item.file);
@@ -850,25 +1044,21 @@
                 audio.src = item.src;
             }
 
-            const titleText = `🎵 Saiki Lagi Disetel: ${item.title}`;
-            songTitle.textContent = titleText;
-            const marqueeDuration = Math.max(10, titleText.length * 0.28);
-            songTitle.style.animation = 'none';
-            songTitle.offsetHeight;
-            songTitle.style.animation = `marquee ${marqueeDuration}s linear infinite`;
-
+            setMarqueeText(`🎵 Saiki Lagi Disetel: ${item.title}`);
             updateMediaSession(item);
             renderPlaylist();
         }
 
-        // Fallback jika CORS diblokir
+        // Tangani error pemutaran tanpa mencopot crossorigin (agar Web Audio tidak bisu)
         audio.addEventListener('error', () => {
+            if (!audio.getAttribute('src')) return;
             const item = playlist[currentIndex];
-            if (item && !item.isLocal && !retriedWithoutCors) {
-                retriedWithoutCors = true;
-                audio.removeAttribute('crossorigin');
-                audio.src = item.src;
-                audio.play().catch(err => console.log(err));
+            stopAudioVisuals();
+            leftReel.classList.remove('spinning');
+            rightReel.classList.remove('spinning');
+            btnPlay.classList.remove('active');
+            if (item) {
+                setMarqueeText(`⚠️ Gagal memuat audio: ${item.title} — cek koneksi atau coba lagi`);
             }
         });
 
@@ -887,7 +1077,7 @@
             audio.pause();
         }
 
-        // Sinkronisasi UI & Hemat Baterai saat Play / Pause (termasuk dari kontrol layar kunci)
+        // Sinkronisasi UI & Hemat Baterai saat Play / Pause
         audio.addEventListener('play', () => {
             leftReel.style.transform = '';
             rightReel.style.transform = '';
@@ -896,6 +1086,7 @@
             btnPlay.classList.add('active');
             btnPause.classList.remove('active');
             if ('mediaSession' in navigator) navigator.mediaSession.playbackState = 'playing';
+            updatePositionState();
             startAudioVisuals();
         });
 
@@ -905,7 +1096,18 @@
             btnPlay.classList.remove('active');
             btnPause.classList.add('active');
             if ('mediaSession' in navigator) navigator.mediaSession.playbackState = 'paused';
+            updatePositionState();
             stopAudioVisuals();
+        });
+
+        audio.addEventListener('loadedmetadata', () => {
+            updateTimeUI();
+            updatePositionState();
+        });
+
+        audio.addEventListener('seeked', () => {
+            updateTimeUI();
+            updatePositionState();
         });
 
         btnPlay.addEventListener('click', playAudio);
@@ -926,17 +1128,20 @@
         });
 
         audio.addEventListener('timeupdate', () => {
-            if (audio.duration) {
+            if (audio.duration && isFinite(audio.duration)) {
                 const progress = (audio.currentTime / audio.duration);
                 dialNeedle.style.left = `clamp(0px, calc(${progress * 100}% - 1.5px), calc(100% - 3px))`;
+                updateTimeUI();
             }
         });
 
         freqDisplay.addEventListener('click', (e) => {
-            if (!audio.duration) return;
+            if (!audio.duration || !isFinite(audio.duration)) return;
             const rect = freqDisplay.getBoundingClientRect();
-            const clickX = e.clientX - rect.left;
+            const clickX = Math.max(0, Math.min(rect.width, e.clientX - rect.left));
             audio.currentTime = (clickX / rect.width) * audio.duration;
+            updateTimeUI();
+            updatePositionState();
         });
 
         audio.addEventListener('ended', () => {
@@ -974,7 +1179,7 @@
                 gainNode = audioCtx.createGain();
                 gainNode.gain.value = isBoostOn ? 1.55 : 1.0;
 
-                // 5. Dynamics Compressor / Limiter (Pengaman biar kencang tapi nggak sember)
+                // 5. Dynamics Compressor / Limiter
                 compressor = audioCtx.createDynamicsCompressor();
                 compressor.threshold.value = -12;
                 compressor.knee.value = 18;
@@ -987,7 +1192,6 @@
                 analyser.fftSize = 64;
                 dataArray = new Uint8Array(analyser.frequencyBinCount);
 
-                // Jalur kabel audio
                 source.connect(mudCutFilter);
                 mudCutFilter.connect(presenceFilter);
                 presenceFilter.connect(bassFilter);
@@ -1025,7 +1229,7 @@
             btnBass.classList.toggle('active', isBassOn);
         });
 
-        // Kontrol Loop Visual VU Meter (Berjalan hanya saat lagu diputar untuk hemat baterai)
+        // Kontrol Loop Visual VU Meter (Aktif hanya saat lagu diputar)
         function startAudioVisuals() {
             if (!animationId) {
                 renderAudioVisuals();
@@ -1063,7 +1267,7 @@
             animationId = requestAnimationFrame(renderAudioVisuals);
         }
 
-        // Drag Reels untuk geser durasi lagu (mulus baik saat pause maupun play)
+        // Drag Reels untuk geser durasi lagu
         let startX = 0;
         let isDragging = false;
 
@@ -1077,7 +1281,7 @@
         });
 
         window.addEventListener('pointermove', (e) => {
-            if (!isDragging || !audio.duration) return;
+            if (!isDragging || !audio.duration || !isFinite(audio.duration)) return;
             let deltaX = e.clientX - startX;
             audio.currentTime = Math.max(0, Math.min(audio.duration, audio.currentTime + deltaX * 0.05));
             startX = e.clientX;
@@ -1085,12 +1289,14 @@
             const rot = `rotate(${audio.currentTime * 50}deg)`;
             leftReel.style.transform = rot;
             rightReel.style.transform = rot;
+            updateTimeUI();
         });
 
         function stopDragging() {
             if (!isDragging) return;
             isDragging = false;
             reelsArea.style.cursor = 'grab';
+            updatePositionState();
             if (!audio.paused) {
                 leftReel.style.transform = '';
                 rightReel.style.transform = '';
