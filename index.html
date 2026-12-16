@@ -136,10 +136,7 @@
             transition: transform 0.1s ease, filter 0.15s ease;
         }
 
-        .install-btn:hover {
-            filter: brightness(1.08);
-        }
-
+        .install-btn:hover { filter: brightness(1.08); }
         .install-btn:active {
             transform: translateY(1px);
             box-shadow: 0 1px 2px rgba(0, 0, 0, 0.85);
@@ -300,7 +297,7 @@
             z-index: 4;
         }
 
-        /* === KASET TRANSPARAN PRESISI (RASIO TERKUNCI KE GAMBAR) === */
+        /* === MEMANGGIL GAMBAR kaset.png TRANSPARAN (KALIBRASI ASLI) === */
         .cassette-deck {
             flex: 1;
             min-width: 0;
@@ -310,67 +307,46 @@
             border-radius: 8px;
             padding: 4px;
             box-shadow: inset 0 0 12px #000;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            overflow: hidden;
         }
 
         .real-cassette-frame {
+            width: 100%;
+            height: 100%;
+            background-image: url('kaset.png');
+            background-size: contain;
+            background-repeat: no-repeat;
+            background-position: center;
             position: relative;
-            display: inline-block;
-            line-height: 0;
-            max-width: 100%;
-            max-height: 100%;
             cursor: grab;
             touch-action: none;
         }
 
-        .cassette-img {
-            display: block;
-            width: auto;
-            height: auto;
-            max-width: 100%;
-            max-height: 119px;
-            pointer-events: none;
-            position: relative;
-            z-index: 1;
-        }
-
-        /* Posisi Gerigi Terikat Persentase Asli Gambar kaset.png */
+        /* Gerigi Putar Tengah di Lubang Kaset Transparan */
         .hub-overlay {
             position: absolute;
-            width: 14.5%;
-            aspect-ratio: 1 / 1;
+            width: 28px;
+            height: 28px;
             top: 48%;
-            transform: translate(-50%, -50%);
+            margin-top: -14px;
             z-index: 2;
-        }
-
-        .left-hub-pos { left: 34.5%; }
-        .right-hub-pos { left: 65.5%; }
-
-        .hub-wheel {
-            width: 100%;
-            height: 100%;
             border-radius: 50%;
             background: #e0e0e0;
             border: 2px solid #888;
-            position: relative;
         }
+
+        .left-hub-pos { left: 34.5%; margin-left: -14px; }
+        .right-hub-pos { left: 65.5%; margin-left: -14px; }
 
         .spoke {
             position: absolute;
-            top: 50%;
-            left: 50%;
-            width: 78%;
-            height: 2.5px;
+            top: 50%; left: 50%;
+            width: 22px; height: 3px;
             background: #222;
-            border-radius: 1px;
+            margin-top: -1.5px; margin-left: -11px;
         }
-        .spoke.s1 { transform: translate(-50%, -50%) rotate(0deg); }
-        .spoke.s2 { transform: translate(-50%, -50%) rotate(60deg); }
-        .spoke.s3 { transform: translate(-50%, -50%) rotate(120deg); }
+        .spoke.s1 { transform: rotate(0deg); }
+        .spoke.s2 { transform: rotate(60deg); }
+        .spoke.s3 { transform: rotate(120deg); }
 
         .spinning { animation: spinHub 2.5s linear infinite; }
         @keyframes spinHub { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
@@ -599,22 +575,16 @@
             <!-- Frame Kaset Transparan PNG -->
             <div class="cassette-deck">
                 <div class="real-cassette-frame" id="reelsArea">
-                    <img src="kaset.png" alt="Kaset 60an" class="cassette-img" draggable="false">
-
-                    <div class="hub-overlay left-hub-pos">
-                        <div class="hub-wheel" id="leftReel">
-                            <div class="spoke s1"></div>
-                            <div class="spoke s2"></div>
-                            <div class="spoke s3"></div>
-                        </div>
+                    <div class="hub-overlay left-hub-pos" id="leftReel">
+                        <div class="spoke s1"></div>
+                        <div class="spoke s2"></div>
+                        <div class="spoke s3"></div>
                     </div>
 
-                    <div class="hub-overlay right-hub-pos">
-                        <div class="hub-wheel" id="rightReel">
-                            <div class="spoke s1"></div>
-                            <div class="spoke s2"></div>
-                            <div class="spoke s3"></div>
-                        </div>
+                    <div class="hub-overlay right-hub-pos" id="rightReel">
+                        <div class="spoke s1"></div>
+                        <div class="spoke s2"></div>
+                        <div class="spoke s3"></div>
                     </div>
                 </div>
             </div>
@@ -676,7 +646,7 @@
         const GITHUB_USER = 'fatchurohman';
         const GITHUB_REPO = 'lagu-suno-kreasiku';
         const GITHUB_PAGES_URL = `https://${GITHUB_USER}.github.io/${GITHUB_REPO}/`;
-        const CACHE_KEY = `suno_playlist_${GITHUB_USER}_${GITHUB_REPO}_v1`;
+        const CACHE_KEY = `suno_playlist_${GITHUB_USER}_${GITHUB_REPO}_v2`;
         const CACHE_TTL = 15 * 60 * 1000; // Simpan cache 15 menit (hemat kuota API)
 
         const audio = document.getElementById('audioEngine');
@@ -785,7 +755,32 @@
             return name.replace(/\b\w/g, c => c.toUpperCase());
         }
 
-        // Ambil daftar lagu dari GitHub (dengan Cache + Natural Sort Dibalik)
+        // Ubah daftar path file menjadi playlist unik (anti-dobel)
+        function buildUniquePlaylist(audioFiles) {
+            const seenKeys = new Set();
+            const result = [];
+
+            for (const filePath of audioFiles) {
+                const fileName = filePath.split('/').pop();
+                const cleanTitle = formatCleanTitle(fileName);
+                const dedupeKey = cleanTitle.toLowerCase();
+
+                if (seenKeys.has(dedupeKey)) continue;
+                seenKeys.add(dedupeKey);
+
+                const encodedPath = filePath.split('/').map(encodeURIComponent).join('/');
+                result.push({
+                    id: fileName,
+                    title: cleanTitle,
+                    src: `${GITHUB_PAGES_URL}${encodedPath}`,
+                    isLocal: false
+                });
+            }
+
+            return result;
+        }
+
+        // Ambil daftar lagu dari GitHub (Urutan Asli Dibalik + Anti-Dobel + Cache Fresh)
         async function loadSunoList(forceRefresh = false) {
             playlistHeaderTitle.textContent = "KOLEKSI SUNO • MEMUAT...";
             btnLoadSuno.style.display = "none";
@@ -809,18 +804,18 @@
                 if (!forceRefresh && cachedData && (Date.now() - cachedData.timestamp < CACHE_TTL)) {
                     audioFiles = cachedData.files;
                 } else {
-                    let treeRes = await fetch(`https://api.github.com/repos/${GITHUB_USER}/${GITHUB_REPO}/git/trees/main?recursive=1`);
+                    const fetchOpts = forceRefresh ? { cache: 'no-store' } : {};
+                    let treeRes = await fetch(`https://api.github.com/repos/${GITHUB_USER}/${GITHUB_REPO}/git/trees/main?recursive=1`, fetchOpts);
                     if (!treeRes.ok && treeRes.status === 404) {
-                        treeRes = await fetch(`https://api.github.com/repos/${GITHUB_USER}/${GITHUB_REPO}/git/trees/master?recursive=1`);
+                        treeRes = await fetch(`https://api.github.com/repos/${GITHUB_USER}/${GITHUB_REPO}/git/trees/master?recursive=1`, fetchOpts);
                     }
                     if (!treeRes.ok) throw new Error(`HTTP ${treeRes.status}`);
 
                     const treeData = await treeRes.json();
                     audioFiles = (treeData.tree || [])
-                        .filter(item => item.type === 'blob' && /\.(mp3|m4a|wav|ogg|flac)$/i.test(item.path))
+                        .filter(item => item.type === 'blob' && /\.(mp3|m4a|wav|ogg|flac|aac|opus)$/i.test(item.path))
                         .map(item => item.path)
-                        .sort((a, b) => a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' }))
-                        .reverse(); // Nomor/nama terbesar di atas
+                        .reverse(); // Urutan asli GitHub dibalik
 
                     try {
                         localStorage.setItem(CACHE_KEY, JSON.stringify({
@@ -837,19 +832,7 @@
                     return;
                 }
 
-                playlist = audioFiles.map(filePath => {
-                    const fileName = filePath.split('/').pop();
-                    const cleanTitle = formatCleanTitle(fileName);
-                    const encodedPath = filePath.split('/').map(encodeURIComponent).join('/');
-                    const audioUrl = `${GITHUB_PAGES_URL}${encodedPath}`;
-
-                    return {
-                        id: fileName,
-                        title: cleanTitle,
-                        src: audioUrl,
-                        isLocal: false
-                    };
-                });
+                playlist = buildUniquePlaylist(audioFiles);
 
                 // Cek parameter link share WA (?lagu=...)
                 const params = new URLSearchParams(window.location.search);
@@ -874,16 +857,7 @@
             } catch (err) {
                 console.error(err);
                 if (cachedData && cachedData.files && cachedData.files.length > 0) {
-                    playlist = cachedData.files.map(filePath => {
-                        const fileName = filePath.split('/').pop();
-                        const encodedPath = filePath.split('/').map(encodeURIComponent).join('/');
-                        return {
-                            id: fileName,
-                            title: formatCleanTitle(fileName),
-                            src: `${GITHUB_PAGES_URL}${encodedPath}`,
-                            isLocal: false
-                        };
-                    });
+                    playlist = buildUniquePlaylist(cachedData.files);
                     currentIndex = 0;
                     playlistHeaderTitle.textContent = `KOLEKSI SUNO (OFFLINE) • ${playlist.length} LAGU`;
                     loadSong(currentIndex);
@@ -904,8 +878,8 @@
         // Pilih file audio lokal dari HP
         fileInput.addEventListener('change', (e) => {
             const files = Array.from(e.target.files);
-            const audioFiles = files.filter(f => f.type.startsWith('audio/') || f.name.match(/\.(mp3|m4a|wav|ogg|flac)$/i));
-            e.target.value = ''; // Reset input agar file yang sama bisa dipilih ulang kapan saja
+            const audioFiles = files.filter(f => f.type.startsWith('audio/') || f.name.match(/\.(mp3|m4a|wav|ogg|flac|aac|opus)$/i));
+            e.target.value = '';
             if (audioFiles.length === 0) return;
 
             playlist = audioFiles.map(file => ({
