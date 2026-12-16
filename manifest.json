@@ -1,17 +1,25 @@
 {
-  "short_name": "Vintage Tape",
   "name": "60s Vintage Tape Player - fatur62",
-  "icons": [
-    {
-      "src": "icon-512.jpg",
-      "sizes": "512x512",
-      "type": "image/jpg",
-      "purpose": "any"
-    }
-  ],
+  "short_name": "Vintage Tape",
+  "description": "Pemutar kaset jadul 60-an untuk koleksi lagu Suno kreasi fatur62.",
   "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
   "background_color": "#0d0906",
   "theme_color": "#7a4623",
-  "display": "standalone",
-  "orientation": "portrait"
+  "icons": [
+    {
+      "src": "./icon-512.jpg",
+      "sizes": "512x512",
+      "type": "image/jpeg",
+      "purpose": "any"
+    },
+    {
+      "src": "./icon-512.jpg",
+      "sizes": "512x512",
+      "type": "image/jpeg",
+      "purpose": "maskable"
+    }
+  ]
 }
